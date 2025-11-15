@@ -36,9 +36,9 @@ interface BranchInfo {
 }
 
 export function RepositorySelectionModal({ open, onComplete }: RepositorySelectionModalProps) {
-  const listRepositories = useAction(api["actions/github/listRepositories"]);
-  const listBranches = useAction(api["actions/github/listBranches"]);
-  const detectFramework = useAction(api["actions/github/detectFramework"]);
+  const listRepositories = useAction(api.actions.github.listRepositories);
+  const listBranches = useAction(api.actions.github.listBranches);
+  const detectFramework = useAction(api.actions.github.detectFramework);
   const updateConnection = useMutation(api.mutations.github.updateConnection);
 
   const [repositories, setRepositories] = useState<RepositorySummary[]>([]);
