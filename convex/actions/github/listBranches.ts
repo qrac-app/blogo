@@ -3,11 +3,11 @@
 import { Octokit } from "@octokit/rest";
 import { v } from "convex/values";
 
-import { action } from "../../_generated/server";
+import { authAction } from "../../auth";
 import { fetchGitHubAccessToken } from "./token";
 import { mapGitHubError } from "./errors";
 
-export const listBranches = action({
+export const listBranches = authAction({
   args: {
     repoOwner: v.string(),
     repoName: v.string(),

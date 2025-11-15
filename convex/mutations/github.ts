@@ -1,13 +1,11 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
-import { authComponent } from "../auth";
+import { authMutation } from "../auth";
 
-export const saveConnection = mutation({
+export const saveConnection = authMutation({
   args: {},
   handler: async (ctx) => {
-    const user = await authComponent.getAuthUser(ctx);
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const user = await ctx.auth.getUser();
     if (!user) throw new Error("Unauthorized");
     
     // Check if connection already exists
@@ -38,7 +36,7 @@ export const saveConnection = mutation({
   },
 });
 
-export const updateConnection = mutation({
+export const updateConnection = authMutation({
   args: {
     repoOwner: v.string(),
     repoName: v.string(),
@@ -51,8 +49,7 @@ export const updateConnection = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    const user = await authComponent.getAuthUser(ctx);
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const user = await ctx.auth.getUser();
     if (!user) throw new Error("Unauthorized");
 
     const connection = await ctx.db

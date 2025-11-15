@@ -55,6 +55,16 @@ export const createAuth = (
   });
 };
 
+// Authenticated builders (Better Auth pattern)
+// Use these instead of generic Convex builders for functions requiring a logged-in user.
+const auth = createAuth(
+  // @ts-expect-error Better Auth pattern expects scheduler/db when not in Convex context
+  { db: undefined, scheduler: undefined },
+  { optionsOnly: true },
+);
+
+export const { authQuery, authAction, authMutation } = auth;
+
 // Helper function to get the current authenticated user
 export const getCurrentUser = query({
   args: {},

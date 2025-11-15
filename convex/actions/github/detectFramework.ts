@@ -2,14 +2,19 @@
 
 import { v } from "convex/values";
 
-import { action } from "../../_generated/server";
+import { authAction } from "../../auth";
 
-export const detectFramework = action({
+export const detectFramework = authAction({
   args: {
     repoOwner: v.string(),
     repoName: v.string(),
   },
-  handler: async () => {
+  handler: async (ctx) => {
+    const user = await ctx.auth.getUser();
+    if (!user) {
+      throw new Error("Unauthorized");
+    }
+
     return {
       framework: "tanstack-start" as const,
       error: null as string | null,

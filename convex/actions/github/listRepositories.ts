@@ -3,7 +3,7 @@
 import { Octokit } from "@octokit/rest";
 import { v } from "convex/values";
 
-import { action } from "../../_generated/server";
+import { authAction } from "../../auth";
 import { fetchGitHubAccessToken } from "./token";
 import { mapGitHubError } from "./errors";
 
@@ -12,7 +12,7 @@ type ListRepositoriesArgs = {
   perPage?: number;
 };
 
-export const listRepositories = action({
+export const listRepositories = authAction({
   args: {
     page: v.optional(v.number()),
     perPage: v.optional(v.number()),

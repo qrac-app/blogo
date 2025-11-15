@@ -1,11 +1,9 @@
-import { query } from "../_generated/server";
-import { authComponent } from "../auth";
+import { authQuery } from "../auth";
 
-export const getConnection = query({
+export const getConnection = authQuery({
   args: {},
   handler: async (ctx) => {
-    const user = await authComponent.getAuthUser(ctx);
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const user = await ctx.auth.getUser();
     if (!user) return null;
     
     return await ctx.db
