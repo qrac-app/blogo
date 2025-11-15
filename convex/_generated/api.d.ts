@@ -8,8 +8,12 @@
  * @module
  */
 
+import type * as actions_github_getAccessToken from "../actions/github/getAccessToken.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
+import type * as mutations_github from "../mutations/github.js";
+import type * as queries_github from "../queries/github.js";
+import type * as queries_githubInternal from "../queries/githubInternal.js";
 import type * as users from "../users.js";
 
 import type {
@@ -19,8 +23,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "actions/github/getAccessToken": typeof actions_github_getAccessToken;
   auth: typeof auth;
   http: typeof http;
+  "mutations/github": typeof mutations_github;
+  "queries/github": typeof queries_github;
+  "queries/githubInternal": typeof queries_githubInternal;
   users: typeof users;
 }>;
 

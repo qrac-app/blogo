@@ -15,7 +15,8 @@ export default defineSchema({
     framework: v.union(
       v.literal("nextjs"),
       v.literal("astro"),
-      v.literal("nuxt")
+      v.literal("nuxt"),
+      v.literal("tanstack-start")
     ),
     connectedAt: v.number(), // Unix timestamp (seconds)
   }).index("by_userId", ["userId"]),

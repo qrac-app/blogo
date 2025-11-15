@@ -1,7 +1,14 @@
+import { useEffect } from "react";
+
+import { useConvexAction, useConvexMutation } from "@convex-dev/react-query";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
+import { api } from "convex/_generated/api";
+import { Calendar, Github, PenSquare, Settings } from "lucide-react";
+import { toast } from "sonner";
+
+import { GitHubConnectButton } from "~/components/github/GitHubConnectButton";
 import { Button } from "~/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "~/components/ui/card";
-import { Settings, PenSquare, Calendar } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 
 export const Route = createFileRoute("/dashboard/")({
   beforeLoad: ({ context }) => {
@@ -14,6 +21,46 @@ export const Route = createFileRoute("/dashboard/")({
 });
 
 function DashboardPage() {
+  const getAccessToken = useConvexAction(api.actions.github.getAccessToken.getAccessToken);
+  const saveConnection = useConvexMutation(api.mutations.github.saveConnection);
+  
+  useEffect(() => {
+    // Check if redirected from GitHub OAuth
+    const params = new URLSearchParams(window.location.search);
+    const githubConnected = params.get("github-connected");
+    const oauthError = params.get("error");
+    
+    // Handle OAuth cancellation (AC-6)
+    if (oauthError === "access_denied") {
+      window.history.replaceState({}, "", "/dashboard");
+      toast.error("GitHub authorization was cancelled.");
+      return;
+    }
+    
+    // Handle successful OAuth (AC-3, AC-4)
+    if (githubConnected === "true") {
+      // Clear URL parameter
+      window.history.replaceState({}, "", "/dashboard");
+      
+      // Fetch access token from Better Auth and save to githubConnections
+      void (async () => {
+        try {
+          const { accessToken } = await getAccessToken({});
+          const result = await saveConnection({ accessToken });
+          
+          if (result.isNew) {
+            toast.success("GitHub connected successfully! Now select a repository.");
+          } else {
+            toast.success("GitHub reconnected successfully!");
+          }
+        } catch (err) {
+          console.error("Failed to save GitHub connection:", err);
+          toast.error("Failed to save connection. Please try again.");
+        }
+      })();
+    }
+  }, [getAccessToken, saveConnection]);
+  
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
@@ -33,6 +80,24 @@ function DashboardPage() {
               Settings
             </Button>
           </Link>
+        </div>
+        
+        {/* GitHub Integration Card (Epic 3 - Story 3.1) */}
+        <div className="mb-8">
+          <Card className="border-blue-200 bg-blue-50">
+            <CardHeader>
+              <CardTitle className="flex items-center text-blue-900">
+                <Github className="mr-2 h-5 w-5" />
+                GitHub Integration
+              </CardTitle>
+              <CardDescription className="text-blue-700">
+                Connect your GitHub account to publish blogs directly to your repository.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <GitHubConnectButton />
+            </CardContent>
+          </Card>
         </div>
 
         {/* Quick Actions */}

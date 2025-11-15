@@ -19,8 +19,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { Loader2, Check } from "lucide-react";
+import { Loader2, Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { useNavigate } from "@tanstack/react-router";
 
 // Common timezones list
 const COMMON_TIMEZONES = [
@@ -36,6 +37,7 @@ const COMMON_TIMEZONES = [
 ];
 
 export function ProfileSettings() {
+  const navigate = useNavigate();
   const currentProfile = useQuery(api.users.getCurrentProfile);
   const updateProfile = useAction(api.users.updateProfile);
   const changePassword = useAction(api.users.changePassword);
@@ -267,10 +269,9 @@ export function ProfileSettings() {
           </p>
           <Button
             variant="destructive"
-            onClick={() =>
-              (window.location.href = "/dashboard/settings/delete-account")
-            }
+            onClick={() => navigate({ to: "/dashboard/settings/delete-account" })}
           >
+            <Trash2 className="mr-2 h-4 w-4" />
             Delete Account
           </Button>
         </CardContent>
