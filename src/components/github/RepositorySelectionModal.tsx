@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { api } from "convex/_generated/api";
+import type { FunctionReference } from "convex/server";
 import { useAction, useMutation } from "convex/react";
 import { formatDistanceToNow } from "date-fns";
 import { AlertCircle, GitBranch, Loader2, RefreshCw, Search } from "lucide-react";
@@ -36,9 +37,16 @@ interface BranchInfo {
 }
 
 export function RepositorySelectionModal({ open, onComplete }: RepositorySelectionModalProps) {
-  const listRepositories = useAction(api.actions.github.listRepositories);
-  const listBranches = useAction(api.actions.github.listBranches);
-  const detectFramework = useAction(api.actions.github.detectFramework);
+  // Actions exposed via generated Convex API
+  const listRepositories = useAction(
+    (api as any)["actions/github/listRepositories"] as FunctionReference<"action">,
+  );
+  const listBranches = useAction(
+    (api as any)["actions/github/listBranches"] as FunctionReference<"action">,
+  );
+  const detectFramework = useAction(
+    (api as any)["actions/github/detectFramework"] as FunctionReference<"action">,
+  );
   const updateConnection = useMutation(api.mutations.github.updateConnection);
 
   const [repositories, setRepositories] = useState<RepositorySummary[]>([]);
@@ -125,7 +133,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         setBranches(branchList);
 
         const preferredBranch =
-          branchList.find((branch) => branch.name === repo.defaultBranch)?.name ??
+          branchList.find((branch: BranchInfo) => branch.name === repo.defaultBranch)?.name ??
           branchList[0]?.name ??
           repo.defaultBranch ??
           "main";
@@ -315,7 +323,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {branches.map((branch) => (
+                    {branches.map((branch: BranchInfo) => (
                       <SelectItem key={branch.name} value={branch.name}>
                         <div className="flex items-center gap-2">
                           <GitBranch className="h-4 w-4" />

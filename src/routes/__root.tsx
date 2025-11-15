@@ -7,6 +7,7 @@ import {
   useRouteContext,
 } from '@tanstack/react-router'
 import * as React from 'react'
+import { useEffect } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ConvexQueryClient } from '@convex-dev/react-query'
 import type { ConvexReactClient } from 'convex/react'
@@ -93,6 +94,16 @@ export const Route = createRootRouteWithContext<{
 
 function RootComponent() {
   const context = useRouteContext({ from: Route.id })
+
+  // Bridge Better Auth session tokens into the Convex client on the browser.
+  useEffect(() => {
+    // Provide an auth token fetcher to Convex client (runs on each request)
+    context.convexQueryClient.convexClient.setAuth(async () => {
+      const result = await authClient.getSession()
+      return result?.data?.session?.token ?? null
+    })
+  }, [context.convexQueryClient.convexClient])
+
   return (
     <ConvexBetterAuthProvider
       client={context.convexQueryClient.convexClient}
