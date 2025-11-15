@@ -38,15 +38,14 @@ interface BranchInfo {
 
 export function RepositorySelectionModal({ open, onComplete }: RepositorySelectionModalProps) {
   // Actions exposed via generated Convex API
-  const listRepositories = useAction(
-    (api as any)["actions/github/listRepositories"] as FunctionReference<"action">,
-  );
-  const listBranches = useAction(
-    (api as any)["actions/github/listBranches"] as FunctionReference<"action">,
-  );
-  const detectFramework = useAction(
-    (api as any)["actions/github/detectFramework"] as FunctionReference<"action">,
-  );
+  const githubActions = (api as any)["actions/github"] as {
+    listRepositories: FunctionReference<"action">;
+    listBranches: FunctionReference<"action">;
+    detectFramework: FunctionReference<"action">;
+  };
+  const listRepositories = useAction(githubActions.listRepositories);
+  const listBranches = useAction(githubActions.listBranches);
+  const detectFramework = useAction(githubActions.detectFramework);
   const updateConnection = useMutation(api.mutations.github.updateConnection);
 
   const [repositories, setRepositories] = useState<RepositorySummary[]>([]);
