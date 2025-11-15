@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
-import { useAction, useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Calendar, Github, PenSquare, Settings } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/dashboard/")({
 });
 
 function DashboardPage() {
-  const getAccessToken = useAction(api.actions.github.getAccessToken.getAccessToken);
+  const getAccessToken = useQuery(api.queries.github.getGitHubAccessToken);
   const saveConnection = useMutation(api.mutations.github.saveConnection);
   
   useEffect(() => {
@@ -38,15 +38,18 @@ function DashboardPage() {
     }
     
     // Handle successful OAuth (AC-3, AC-4)
-    if (githubConnected === "true") {
+    if (githubConnected === "true" && getAccessToken) {
       // Clear URL parameter
       window.history.replaceState({}, "", "/dashboard");
       
-      // Fetch access token from Better Auth and save to githubConnections
+      // Save access token to githubConnections table
       void (async () => {
         try {
-          const { accessToken } = await getAccessToken({});
-          const result = await saveConnection({ accessToken });
+          if (!getAccessToken.accessToken) {
+            throw new Error("No access token found");
+          }
+          
+          const result = await saveConnection({ accessToken: getAccessToken.accessToken });
           
           if (result.isNew) {
             toast.success("GitHub connected successfully! Now select a repository.");

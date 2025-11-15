@@ -4,9 +4,8 @@ import { Card, CardHeader, CardTitle, CardContent } from "~/components/ui/card";
 import { AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/dashboard/settings/delete-account")({
-  beforeLoad: async ({ context }) => {
-    const user = await context.convexAuthState;
-    if (!user) {
+  beforeLoad: ({ context }) => {
+    if (!context.userId) {
       throw redirect({
         to: "/login",
         search: {
