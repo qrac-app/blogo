@@ -6,11 +6,12 @@ import { v } from "convex/values";
 
 export default defineSchema({
   // GitHub repository connections (Epic 3)
+  // Note: OAuth access token is managed by Better Auth component (betterAuth/account table)
+  // We only store connection metadata here
   githubConnections: defineTable({
     userId: v.string(), // References betterAuth/user._id
-    accessToken: v.string(), // Encrypted by Convex at rest
-    repoOwner: v.string(),
-    repoName: v.string(),
+    repoOwner: v.string(), // Will be set in Story 3.2
+    repoName: v.string(), // Will be set in Story 3.2
     branch: v.string(), // Default: "main"
     framework: v.union(
       v.literal("nextjs"),
