@@ -109,13 +109,13 @@ export function SignupForm() {
   };
 
   return (
-    <div className="max-w-md w-full space-y-8 p-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+    <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow-lg border border-gray-200">
       <div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">
-          Create Account
+        <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
+          Join bloggarden 🌱
         </h2>
-        <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-          Sign up to start generating AI-powered blogs
+        <p className="mt-2 text-center text-sm text-gray-600">
+          Create your account and start growing your blog garden
         </p>
       </div>
 
@@ -197,7 +197,7 @@ export function SignupForm() {
         <button
           type="submit"
           disabled={loading}
-          className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-gray-800 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? (
             <>
@@ -228,11 +228,11 @@ export function SignupForm() {
           )}
         </button>
 
-        <p className="text-sm text-center text-gray-600 dark:text-gray-400">
+        <p className="text-sm text-center text-gray-600">
           Already have an account?{" "}
           <a
             href="/login"
-            className="font-medium text-gray-800 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200"
+            className="font-medium text-green-600 hover:text-green-700"
           >
             Sign in
           </a>
