@@ -1,12 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Calendar, Github, PenSquare, Settings } from "lucide-react";
 import { toast } from "sonner";
 
 import { GitHubConnectButton } from "~/components/github/GitHubConnectButton";
+import { RepositorySelectionModal } from "~/components/github/RepositorySelectionModal";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 
@@ -22,6 +23,8 @@ export const Route = createFileRoute("/dashboard/")({
 
 function DashboardPage() {
   const saveConnection = useMutation(api.mutations.github.saveConnection);
+  const connection = useQuery(api.queries.github.getConnection);
+  const [showRepoModal, setShowRepoModal] = useState(false);
   
   useEffect(() => {
     // Check if redirected from GitHub OAuth
@@ -48,6 +51,7 @@ function DashboardPage() {
           
           if (result.isNew) {
             toast.success("GitHub connected successfully! Now select a repository.");
+            setShowRepoModal(true);
           } else {
             toast.success("GitHub reconnected successfully!");
           }
@@ -58,6 +62,23 @@ function DashboardPage() {
       })();
     }
   }, [saveConnection]);
+
+  useEffect(() => {
+    if (connection === undefined) {
+      return;
+    }
+
+    if (connection === null) {
+      setShowRepoModal(false);
+      return;
+    }
+
+    if (!connection.repoOwner || connection.repoOwner === "") {
+      setShowRepoModal(true);
+    } else {
+      setShowRepoModal(false);
+    }
+  }, [connection]);
   
   return (
     <div className="min-h-screen bg-gray-50">
@@ -168,6 +189,11 @@ function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <RepositorySelectionModal
+        open={showRepoModal}
+        onComplete={() => setShowRepoModal(false)}
+      />
     </div>
   );
 }

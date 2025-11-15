@@ -1,0 +1,39 @@
+"use node";
+
+import type { ActionCtx } from "../../_generated/server";
+import { authComponent, createAuth } from "../../auth";
+
+const GITHUB_PROVIDER_ID = "github";
+
+export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
+  const user = await authComponent.getAuthUser(ctx);
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
+
+  const { auth, headers } = await authComponent.getAuth(createAuth, ctx);
+
+  const accounts = await auth.api.listUserAccounts({ headers });
+  const githubAccount = accounts.find(
+    (account) => account.providerId === GITHUB_PROVIDER_ID,
+  );
+
+  if (!githubAccount) {
+    throw new Error("GitHub account not linked. Please reconnect.");
+  }
+
+  const tokenResponse = await auth.api.getAccessToken({
+    headers,
+    body: {
+      providerId: GITHUB_PROVIDER_ID,
+      accountId: githubAccount.accountId,
+      userId: user._id,
+    },
+  });
+
+  if (!tokenResponse?.accessToken) {
+    throw new Error("GitHub access token unavailable. Please reconnect.");
+  }
+
+  return tokenResponse.accessToken;
+}

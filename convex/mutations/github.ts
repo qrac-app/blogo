@@ -1,3 +1,5 @@
+import { v } from "convex/values";
+
 import { mutation } from "../_generated/server";
 import { authComponent } from "../auth";
 
@@ -28,10 +30,48 @@ export const saveConnection = mutation({
         repoOwner: "", // Will be set in Story 3.2
         repoName: "", // Will be set in Story 3.2
         branch: "main", // Default branch
-        framework: "nextjs", // Placeholder - Story 3.3 will detect
+        framework: "tanstack-start", // Placeholder - Story 3.3 will detect
         connectedAt: Math.floor(Date.now() / 1000),
       });
       return { connectionId, isNew: true };
     }
+  },
+});
+
+export const updateConnection = mutation({
+  args: {
+    repoOwner: v.string(),
+    repoName: v.string(),
+    branch: v.string(),
+    framework: v.union(
+      v.literal("nextjs"),
+      v.literal("astro"),
+      v.literal("nuxt"),
+      v.literal("tanstack-start"),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const user = await authComponent.getAuthUser(ctx);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (!user) throw new Error("Unauthorized");
+
+    const connection = await ctx.db
+      .query("githubConnections")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .first();
+
+    if (!connection) {
+      throw new Error("No GitHub connection found. Connect first.");
+    }
+
+    await ctx.db.patch(connection._id, {
+      repoOwner: args.repoOwner,
+      repoName: args.repoName,
+      branch: args.branch,
+      framework: args.framework,
+      connectedAt: Math.floor(Date.now() / 1000),
+    });
+
+    return { success: true };
   },
 });

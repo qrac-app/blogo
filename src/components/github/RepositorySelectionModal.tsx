@@ -1,0 +1,350 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { api } from "convex/_generated/api";
+import { useAction, useMutation } from "convex/react";
+import { formatDistanceToNow } from "date-fns";
+import { AlertCircle, GitBranch, Loader2, RefreshCw, Search } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "~/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "~/components/ui/dialog";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+
+interface RepositorySelectionModalProps {
+  open: boolean;
+  onComplete: () => void;
+}
+
+interface RepositorySummary {
+  id: number;
+  owner: string;
+  name: string;
+  fullName: string;
+  description: string;
+  updatedAt: string;
+  isPrivate: boolean;
+  defaultBranch: string;
+  visibility: string;
+}
+
+interface BranchInfo {
+  name: string;
+  sha: string;
+  protected: boolean;
+}
+
+export function RepositorySelectionModal({ open, onComplete }: RepositorySelectionModalProps) {
+  const listRepositories = useAction(api["actions/github/listRepositories"]);
+  const listBranches = useAction(api["actions/github/listBranches"]);
+  const detectFramework = useAction(api["actions/github/detectFramework"]);
+  const updateConnection = useMutation(api.mutations.github.updateConnection);
+
+  const [repositories, setRepositories] = useState<RepositorySummary[]>([]);
+  const [branches, setBranches] = useState<BranchInfo[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedRepo, setSelectedRepo] = useState<string | null>(null);
+  const [selectedBranch, setSelectedBranch] = useState<string>("main");
+  const [loadingRepos, setLoadingRepos] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadingBranches, setLoadingBranches] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+
+  const filteredRepos = useMemo(() => {
+    if (!searchQuery) return repositories;
+    const q = searchQuery.toLowerCase();
+    return repositories.filter((repo) =>
+      repo.fullName.toLowerCase().includes(q) || repo.description.toLowerCase().includes(q),
+    );
+  }, [repositories, searchQuery]);
+
+  const fetchRepositories = useCallback(
+    async (targetPage: number, append: boolean) => {
+      setError(null);
+      if (targetPage === 1) {
+        setLoadingRepos(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      try {
+        const result = await listRepositories({ page: targetPage });
+        setHasMore(result.hasMore ?? false);
+        setPage(targetPage);
+        setRepositories((prev) =>
+          append ? [...prev, ...result.repositories] : result.repositories,
+        );
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to load repositories.";
+        setError(message);
+        toast.error(message);
+      } finally {
+        if (targetPage === 1) {
+          setLoadingRepos(false);
+        } else {
+          setLoadingMore(false);
+        }
+      }
+    },
+    [listRepositories],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+
+    setRepositories([]);
+    setBranches([]);
+    setSelectedRepo(null);
+    setSelectedBranch("main");
+    setSearchQuery("");
+    setPage(1);
+    setHasMore(false);
+    setError(null);
+    void fetchRepositories(1, false);
+  }, [open, fetchRepositories]);
+
+  useEffect(() => {
+    if (!open || !selectedRepo) {
+      setBranches([]);
+      return;
+    }
+
+    const repo = repositories.find((item) => item.fullName === selectedRepo);
+    if (!repo) return;
+
+    setLoadingBranches(true);
+    setBranches([]);
+
+    void (async () => {
+      try {
+        const branchList = await listBranches({ repoOwner: repo.owner, repoName: repo.name });
+        setBranches(branchList);
+
+        const preferredBranch =
+          branchList.find((branch) => branch.name === repo.defaultBranch)?.name ??
+          branchList[0]?.name ??
+          repo.defaultBranch ??
+          "main";
+
+        setSelectedBranch(preferredBranch);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to load branches.";
+        toast.error(message);
+      } finally {
+        setLoadingBranches(false);
+      }
+    })();
+  }, [open, selectedRepo, repositories, listBranches]);
+
+  const handleRetry = () => {
+    void fetchRepositories(1, false);
+  };
+
+  const handleLoadMore = () => {
+    if (loadingMore || !hasMore) return;
+    void fetchRepositories(page + 1, true);
+  };
+
+  const handleRepoChange = (value: string) => {
+    setSelectedRepo(value);
+  };
+
+  const handleSave = async () => {
+    if (!selectedRepo) {
+      toast.error("Please select a repository.");
+      return;
+    }
+
+    const repo = repositories.find((item) => item.fullName === selectedRepo);
+    if (!repo) {
+      toast.error("Repository not found in list.");
+      return;
+    }
+
+    const branch = selectedBranch || repo.defaultBranch || "main";
+
+    try {
+      setSaving(true);
+      const detection = await detectFramework({
+        repoOwner: repo.owner,
+        repoName: repo.name,
+      });
+
+      if (detection?.error) {
+        toast.warning(detection.error);
+      }
+
+      const framework = detection?.framework ?? "tanstack-start";
+
+      await updateConnection({
+        repoOwner: repo.owner,
+        repoName: repo.name,
+        branch,
+        framework,
+      });
+
+      toast.success(`Repository connected: ${repo.fullName}`);
+      onComplete();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to save repository.";
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const repositoriesEmpty = !loadingRepos && repositories.length === 0;
+  const filteredEmpty = !loadingRepos && filteredRepos.length === 0;
+
+  return (
+    <Dialog open={open} onOpenChange={() => {}}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Select GitHub Repository</DialogTitle>
+          <DialogDescription>
+            Choose which repository blogo should use for publishing your blogs.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Search Repositories</Label>
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name or description..."
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-lg border border-destructive bg-destructive/5 p-4 text-sm text-destructive">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4" />
+                <span>{error}</span>
+              </div>
+              <Button variant="outline" size="sm" className="mt-3" onClick={handleRetry}>
+                Retry
+              </Button>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <Label>Repository</Label>
+            {loadingRepos ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Loading repositories...
+              </div>
+            ) : repositoriesEmpty ? (
+              <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No repositories found. Create a blog repository on GitHub first.
+              </div>
+            ) : filteredEmpty ? (
+              <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No repositories match your search.
+              </div>
+            ) : (
+              <>
+                <Select value={selectedRepo ?? ""} onValueChange={handleRepoChange}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a repository..." />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {filteredRepos.map((repo) => (
+                      <SelectItem key={repo.fullName} value={repo.fullName}>
+                        <div className="flex flex-col text-left">
+                          <span className="font-medium">{repo.fullName}</span>
+                          <span className="text-xs text-muted-foreground line-clamp-1">
+                            {repo.description || "No description"}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            Updated {formatDistanceToNow(new Date(repo.updatedAt))} ago - {repo.visibility}
+                          </span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {hasMore && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={handleLoadMore}
+                    disabled={loadingMore}
+                  >
+                    {loadingMore ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading more...
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="mr-2 h-4 w-4" /> Load more
+                      </>
+                    )}
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+
+          {selectedRepo && (
+            <div className="space-y-2">
+              <Label>Branch</Label>
+              {loadingBranches ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading branches...
+                </div>
+              ) : branches.length === 0 ? (
+                <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                  No branches detected. Ensure the repository has at least one commit.
+                </div>
+              ) : (
+                <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {branches.map((branch) => (
+                      <SelectItem key={branch.name} value={branch.name}>
+                        <div className="flex items-center gap-2">
+                          <GitBranch className="h-4 w-4" />
+                          <span>{branch.name}</span>
+                          {branch.protected && (
+                            <span className="text-xs text-muted-foreground">Protected</span>
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button onClick={handleSave} disabled={!selectedRepo || saving || loadingBranches}>
+            {saving ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving selection...
+              </>
+            ) : (
+              "Save Selection"
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
