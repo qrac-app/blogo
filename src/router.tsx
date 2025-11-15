@@ -14,6 +14,7 @@ export function getRouter() {
   // Create Convex client with auth expectation
   const convex = new ConvexReactClient(CONVEX_URL, {
     unsavedChangesWarning: false,
+    expectAuth: true,
   })
   const convexQueryClient = new ConvexQueryClient(convex)
 
