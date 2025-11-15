@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
-import { useConvexAction, useConvexMutation } from "@convex-dev/react-query";
-import { createFileRoute, redirect, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
+import { useAction, useMutation } from "convex/react";
 import { Calendar, Github, PenSquare, Settings } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,8 +21,8 @@ export const Route = createFileRoute("/dashboard/")({
 });
 
 function DashboardPage() {
-  const getAccessToken = useConvexAction(api.actions.github.getAccessToken.getAccessToken);
-  const saveConnection = useConvexMutation(api.mutations.github.saveConnection);
+  const getAccessToken = useAction(api.actions.github.getAccessToken.getAccessToken);
+  const saveConnection = useMutation(api.mutations.github.saveConnection);
   
   useEffect(() => {
     // Check if redirected from GitHub OAuth

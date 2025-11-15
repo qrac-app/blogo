@@ -1,8 +1,7 @@
 import { useState } from "react";
 
-import { convexQuery } from "@convex-dev/react-query";
-import { useQuery } from "@tanstack/react-query";
 import { api } from "convex/_generated/api";
+import { useQuery } from "convex/react";
 import { Check, Github, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -12,9 +11,7 @@ import { Button } from "~/components/ui/button";
 export function GitHubConnectButton() {
   const [isConnecting, setIsConnecting] = useState(false);
   
-  const { data: connection, isLoading } = useQuery(
-    convexQuery(api.queries.github.getConnection, {})
-  );
+  const connection = useQuery(api.queries.github.getConnection);
   
   const handleConnect = async () => {
     setIsConnecting(true);
@@ -52,7 +49,7 @@ export function GitHubConnectButton() {
   };
   
   // Show loading skeleton during initial query
-  if (isLoading) {
+  if (connection === undefined) {
     return (
       <Button disabled variant="outline" className="gap-2">
         <Loader2 className="h-4 w-4 animate-spin" />
