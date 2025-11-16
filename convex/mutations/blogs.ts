@@ -42,6 +42,10 @@ export const createBlog = authMutation({
       seoScore: 0,
       sources: [],
       heroImageUrl: undefined,
+      heroRegenerations: {
+        unsplash: 0,
+        ai: 0,
+      },
       scheduledFor: undefined,
       publishedAt: undefined,
       createdAt: now,
@@ -66,6 +70,39 @@ export const setHeroImageUrl = mutation({
 
     await ctx.db.patch(args.blogId, {
       heroImageUrl: args.heroImageUrl,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+export const recordHeroRegeneration = mutation({
+  args: {
+    blogId: v.id("blogs"),
+    type: v.union(v.literal("unsplash"), v.literal("ai")),
+  },
+  handler: async (ctx, args) => {
+    const blog = await ctx.db.get(args.blogId);
+
+    if (!blog) {
+      throw new Error("Blog not found");
+    }
+
+    const regen = blog.heroRegenerations ?? { unsplash: 0, ai: 0 };
+
+    if (args.type === "unsplash") {
+      if (regen.unsplash >= 3) {
+        throw new Error("Unsplash regeneration limit reached");
+      }
+      regen.unsplash += 1;
+    } else {
+      if (regen.ai >= 1) {
+        throw new Error("AI hero image already generated");
+      }
+      regen.ai += 1;
+    }
+
+    await ctx.db.patch(args.blogId, {
+      heroRegenerations: regen,
       updatedAt: Date.now(),
     });
   },

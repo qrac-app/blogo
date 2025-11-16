@@ -16,8 +16,6 @@ export const startGeneration = authMutation({
     const user = await authComponent.getAuthUser(ctx);
     if (!user) throw new Error("Not authenticated");
 
-    const userId = (user as any).userId || user._id.toString();
-
     await ctx.scheduler.runAfter(0, generateBlogRef, {
       blogId: args.blogId,
       topic: args.topic,

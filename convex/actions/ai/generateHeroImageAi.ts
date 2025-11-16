@@ -96,6 +96,10 @@ export const generateHeroImageAi = action({
   handler: async (ctx, args) => {
     const { topic, title, userId, blogId, customPrompt } = args;
     try {
+      await ctx.runMutation(api.mutations.blogs.recordHeroRegeneration, {
+        blogId,
+        type: "ai",
+      });
       const buffer = await callGemini(topic, title, customPrompt);
       const key = `${userId}/${blogId}-hero.webp`;
       const heroImageUrl = await uploadImage(ctx, buffer, key);

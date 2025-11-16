@@ -57,6 +57,12 @@ export default defineSchema({
       })
     ),
     heroImageUrl: v.optional(v.string()),
+    heroRegenerations: v.optional(
+      v.object({
+        unsplash: v.number(),
+        ai: v.number(),
+      }),
+    ),
     errorMessage: v.optional(v.string()),
     scheduledFor: v.optional(v.number()), // Unix timestamp
     publishedAt: v.optional(v.number()), // Unix timestamp

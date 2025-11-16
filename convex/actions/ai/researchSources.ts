@@ -181,9 +181,11 @@ export const researchSources = action({
 
       // Handle timeout error
       if (error instanceof Error && error.name === "AbortError") {
-        throw new Error(
-          "Request timeout. Firecrawl search took longer than 45 seconds. Try a simpler query or reduce limit."
+        console.warn(
+          "Firecrawl search timed out (>45s) for topic:",
+          args.topic,
         );
+        return [];
       }
 
       // Log error for debugging

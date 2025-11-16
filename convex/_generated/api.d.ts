@@ -13,6 +13,7 @@ import type * as actions_ai_generateBlog from "../actions/ai/generateBlog.js";
 import type * as actions_ai_generateContent from "../actions/ai/generateContent.js";
 import type * as actions_ai_generateHeroImage from "../actions/ai/generateHeroImage.js";
 import type * as actions_ai_generateHeroImageAi from "../actions/ai/generateHeroImageAi.js";
+import type * as actions_ai_regenerateUnsplashHero from "../actions/ai/regenerateUnsplashHero.js";
 import type * as actions_ai_researchSources from "../actions/ai/researchSources.js";
 import type * as actions_github_detectFramework from "../actions/github/detectFramework.js";
 import type * as actions_github_errors from "../actions/github/errors.js";
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   "actions/ai/generateContent": typeof actions_ai_generateContent;
   "actions/ai/generateHeroImage": typeof actions_ai_generateHeroImage;
   "actions/ai/generateHeroImageAi": typeof actions_ai_generateHeroImageAi;
+  "actions/ai/regenerateUnsplashHero": typeof actions_ai_regenerateUnsplashHero;
   "actions/ai/researchSources": typeof actions_ai_researchSources;
   "actions/github/detectFramework": typeof actions_github_detectFramework;
   "actions/github/errors": typeof actions_github_errors;
