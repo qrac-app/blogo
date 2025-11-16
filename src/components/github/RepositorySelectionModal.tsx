@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { api } from "convex/_generated/api";
 import type { FunctionReference } from "convex/server";
-import { useAction, useMutation } from "convex/react";
+import { useAction, useConvexAuth, useMutation } from "convex/react";
 import { formatDistanceToNow } from "date-fns";
 import { AlertCircle, GitBranch, Loader2, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +47,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
   const listBranches = useAction(githubActions.listBranches);
   const detectFramework = useAction(githubActions.detectFramework);
   const updateConnection = useMutation(api.mutations.github.updateConnection);
+  const { isAuthenticated, isLoading } = useConvexAuth();
 
   const [repositories, setRepositories] = useState<RepositorySummary[]>([]);
   const [branches, setBranches] = useState<BranchInfo[]>([]);
@@ -71,6 +72,10 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
 
   const fetchRepositories = useCallback(
     async (targetPage: number, append: boolean) => {
+      if (isLoading || !isAuthenticated) {
+        return;
+      }
+
       setError(null);
       if (targetPage === 1) {
         setLoadingRepos(true);
@@ -97,11 +102,11 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         }
       }
     },
-    [listRepositories],
+    [isAuthenticated, isLoading, listRepositories],
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || isLoading || !isAuthenticated) return;
 
     setRepositories([]);
     setBranches([]);
@@ -112,10 +117,10 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     setHasMore(false);
     setError(null);
     void fetchRepositories(1, false);
-  }, [open, fetchRepositories]);
+  }, [open, fetchRepositories, isAuthenticated, isLoading]);
 
   useEffect(() => {
-    if (!open || !selectedRepo) {
+    if (!open || !selectedRepo || isLoading || !isAuthenticated) {
       setBranches([]);
       return;
     }
@@ -145,7 +150,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         setLoadingBranches(false);
       }
     })();
-  }, [open, selectedRepo, repositories, listBranches]);
+  }, [open, selectedRepo, repositories, listBranches, isAuthenticated, isLoading]);
 
   const handleRetry = () => {
     void fetchRepositories(1, false);
@@ -206,6 +211,10 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
 
   const repositoriesEmpty = !loadingRepos && repositories.length === 0;
   const filteredEmpty = !loadingRepos && filteredRepos.length === 0;
+
+  if (!isAuthenticated || isLoading) {
+    return null;
+  }
 
   return (
     <Dialog open={open} onOpenChange={() => {}}>

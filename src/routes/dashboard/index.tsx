@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Calendar, Github, PenSquare, Settings } from "lucide-react";
 import { toast } from "sonner";
 
@@ -25,6 +25,7 @@ function DashboardPage() {
   const saveConnection = useMutation(api.mutations.github.saveConnection);
   const connection = useQuery(api.queries.github.getConnection);
   const [showRepoModal, setShowRepoModal] = useState(false);
+  const { isAuthenticated, isLoading } = useConvexAuth();
   
   useEffect(() => {
     // Check if redirected from GitHub OAuth
@@ -64,7 +65,8 @@ function DashboardPage() {
   }, [saveConnection]);
 
   useEffect(() => {
-    if (connection === undefined) {
+    // Wait for Convex auth to be fully established
+    if (isLoading || !isAuthenticated || connection === undefined) {
       return;
     }
 
@@ -78,7 +80,7 @@ function DashboardPage() {
     } else {
       setShowRepoModal(false);
     }
-  }, [connection]);
+  }, [connection, isAuthenticated, isLoading]);
   
   return (
     <div className="min-h-screen bg-gray-50">
