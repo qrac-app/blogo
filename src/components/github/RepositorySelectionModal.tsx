@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { api } from "convex/_generated/api";
-import type { FunctionReference } from "convex/server";
 import { useAction, useConvexAuth, useMutation } from "convex/react";
 import { formatDistanceToNow } from "date-fns";
 import { AlertCircle, GitBranch, Loader2, RefreshCw, Search } from "lucide-react";
@@ -39,16 +38,10 @@ interface BranchInfo {
 
 export function RepositorySelectionModal({ open, onComplete }: RepositorySelectionModalProps) {
   // Actions exposed via generated Convex API
-  const githubActions = (api as any)["actions/github"] as {
-    listRepositories: FunctionReference<"action">;
-    listBranches: FunctionReference<"action">;
-    detectFramework: FunctionReference<"action">;
-    tokenStatus: FunctionReference<"action">;
-  };
-  const listRepositories = useAction(githubActions.listRepositories);
-  const listBranches = useAction(githubActions.listBranches);
-  const detectFramework = useAction(githubActions.detectFramework);
-  const checkToken = useAction(githubActions.tokenStatus);
+  const listRepositories = useAction(api["actions/github/listRepositories"].listRepositories);
+  const listBranches = useAction(api["actions/github/listBranches"].listBranches);
+  const detectFramework = useAction(api["actions/github/detectFramework"].detectFramework);
+  const checkToken = useAction(api["actions/github/tokenStatus"].tokenStatus);
   const updateConnection = useMutation(api.mutations.github.updateConnection);
   const { isAuthenticated, isLoading } = useConvexAuth();
 

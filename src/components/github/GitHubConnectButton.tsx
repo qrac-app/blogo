@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import { api } from "convex/_generated/api";
-import type { FunctionReference } from "convex/server";
 import { useAction, useConvexAuth, useQuery } from "convex/react";
 import { Check, Github, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,10 +13,7 @@ export function GitHubConnectButton() {
   const [checkingToken, setCheckingToken] = useState(false);
   const [hasToken, setHasToken] = useState<"unknown" | "ok" | "missing">("unknown");
   
-  const githubActions = (api as any)["actions/github"] as {
-    tokenStatus: FunctionReference<"action">;
-  };
-  const checkToken = useAction(githubActions.tokenStatus);
+  const checkToken = useAction(api["actions/github/tokenStatus"].tokenStatus);
   const connection = useQuery(api.queries.github.getConnection);
   const { isAuthenticated, isLoading } = useConvexAuth();
 
