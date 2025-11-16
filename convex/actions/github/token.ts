@@ -50,6 +50,7 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
     accountId: githubAccount.accountId,
     providerId: githubAccount.providerId,
     scopes: (githubAccount as any).scopes,
+    accountUserId: (githubAccount as any).userId,
   });
 
   const accountUserId = (githubAccount as any).userId ?? userId;
