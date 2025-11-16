@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 
 import { Button } from "~/components/ui/button";
@@ -26,6 +26,10 @@ export const Route = createFileRoute("/dashboard/drafts")({
 function DraftsPage() {
   const drafts = useQuery(apiAny.queries.blogs.listDrafts);
   const retryGeneration = useMutation(apiAny.mutations.ai.retryGeneration);
+  const regenerateHeroImage = useMutation(
+    apiAny.actions.ai.generateHeroImageAi.generateHeroImageAi,
+  );
+  const userId = (useConvexAuth() as any).userId;
 
   const handleRetry = async (blogId: string) => {
     try {
@@ -68,8 +72,7 @@ function DraftsPage() {
             <CardDescription>
               Status:{" "}
               <span className="font-medium">
-                {blog.status.charAt(0).toUpperCase() +
-                  blog.status.slice(1)}
+                {blog.status.charAt(0).toUpperCase() + blog.status.slice(1)}
               </span>
               {typeof blog.seoScore === "number" && (
                 <span className="ml-2 text-xs">
@@ -79,19 +82,32 @@ function DraftsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {blog.heroImageUrl && (
+            {blog.heroImageUrl ? (
               <img
                 src={blog.heroImageUrl}
-                alt="Hero"
-                className="w-full max-h-48 object-cover rounded border"
+                alt={blog.title}
+                className="w-full rounded border border-gray-300 object-cover max-h-48"
               />
+            ) : (
+              <div className="h-48 w-full border border-dashed border-gray-400 rounded flex items-center justify-center text-sm text-muted-foreground">
+                Hero image pending...
+              </div>
+            )}
+
+            {blog.content ? (
+              <pre className="text-sm bg-white/80 text-slate-900 rounded p-3 whitespace-pre-wrap break-words">
+                {blog.content.slice(0, 600)}
+                {blog.content.length > 600 && "…"}
+              </pre>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Content pending...
+              </p>
             )}
 
             {blog.status === "failed" && blog.errorMessage && (
               <div className="bg-red-50 border border-red-200 p-3 rounded text-sm text-red-800">
-                <p>
-                  Generation failed: {blog.errorMessage}
-                </p>
+                <p>Generation failed: {blog.errorMessage}</p>
                 <Button
                   variant="outline"
                   size="sm"
@@ -102,6 +118,36 @@ function DraftsPage() {
                 </Button>
               </div>
             )}
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                if (!userId) {
+                  toast.error("Sign in to regenerate hero images.");
+                  return;
+                }
+                const prompt = window.prompt(
+                  "Custom hero image prompt (leave empty to reuse defaults)",
+                  "",
+                );
+                try {
+                  await regenerateHeroImage({
+                    blogId: blog._id,
+                    topic: blog.title,
+                    title: blog.title,
+                    userId,
+                    customPrompt: prompt || undefined,
+                  });
+                  toast.success("Hero image regeneration queued.");
+                } catch (error) {
+                  console.error("Hero regeneration failed", error);
+                  toast.error("Failed to regenerate the hero image.");
+                }
+              }}
+            >
+              Regenerate hero image
+            </Button>
           </CardContent>
         </Card>
       ))}
