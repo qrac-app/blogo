@@ -6,6 +6,19 @@ import { authComponent, createAuth } from "../../auth";
 const GITHUB_PROVIDER_ID = "github";
 
 export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
+  // Debug logging to help diagnose missing env/config in Convex deployment
+  console.log("Fetching GitHub Token. Verifying environment...");
+  console.log("SITE_URL seen by Convex:", process.env.SITE_URL);
+  console.log(
+    "GITHUB_CLIENT_ID seen by Convex:",
+    process.env.GITHUB_CLIENT_ID ? "Set" : "NOT SET",
+  );
+  // Avoid logging the secret value; only log presence
+  console.log(
+    "GITHUB_CLIENT_SECRET seen by Convex:",
+    process.env.GITHUB_CLIENT_SECRET ? "Set" : "NOT SET",
+  );
+
   const user = await authComponent.getAuthUser(ctx);
   if (!user) {
     throw new Error("Unauthorized");
