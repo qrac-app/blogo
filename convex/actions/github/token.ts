@@ -2,6 +2,7 @@
 
 import type { ActionCtx } from "../../_generated/server";
 import { authComponent, createAuth } from "../../auth";
+import { mapGitHubError } from "./errors";
 
 const GITHUB_PROVIDER_ID = "github";
 
@@ -59,29 +60,46 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
   const accountIdForToken =
     (githubAccount as any).id ?? (githubAccount as any)._id ?? githubAccount.accountId;
 
-  const tokenResponse = await auth.api.getAccessToken({
-    headers,
-    body: {
-      providerId: GITHUB_PROVIDER_ID,
-      accountId: accountIdForToken,
-      userId: accountUserId,
-    },
-  });
-  console.log("fetchGitHubAccessToken: token response", {
-    hasAccessToken: Boolean(tokenResponse?.accessToken),
-    accessTokenExpiresAt: tokenResponse?.accessTokenExpiresAt,
-    scopes: tokenResponse?.scopes,
-    accountUserId,
-    accountIdForToken,
-  });
-
-  if (!tokenResponse?.accessToken) {
-    console.warn("fetchGitHubAccessToken: missing access token after getAccessToken call", {
-      accountId: githubAccount.accountId,
-      userId,
+  try {
+    const tokenResponse = await auth.api.getAccessToken({
+      headers,
+      body: {
+        providerId: GITHUB_PROVIDER_ID,
+        accountId: accountIdForToken,
+        userId: accountUserId,
+      },
     });
-    throw new Error("GitHub access token unavailable. Please reconnect.");
-  }
+    console.log("fetchGitHubAccessToken: token response", {
+      hasAccessToken: Boolean(tokenResponse?.accessToken),
+      accessTokenExpiresAt: tokenResponse?.accessTokenExpiresAt,
+      scopes: tokenResponse?.scopes,
+      accountUserId,
+      accountIdForToken,
+    });
 
-  return tokenResponse.accessToken;
+    if (!tokenResponse?.accessToken) {
+      console.warn("fetchGitHubAccessToken: missing access token after getAccessToken call", {
+        accountId: githubAccount.accountId,
+        userId,
+      });
+      throw new Error("GitHub access token unavailable. Please reconnect.");
+    }
+
+    return tokenResponse.accessToken;
+  } catch (error) {
+    if (typeof error === "object" && error !== null && (error as any).status === 401) {
+      const existing = await ctx.db
+        .query("githubConnections")
+        .withIndex("by_userId", (q) => q.eq("userId", user._id))
+        .first();
+      if (existing) {
+        await ctx.db.delete(existing._id);
+        console.warn("fetchGitHubAccessToken: deleted invalid connection after 401", {
+          connectionId: existing._id,
+          userId: user._id,
+        });
+      }
+    }
+    throw mapGitHubError(error);
+  }
 }
