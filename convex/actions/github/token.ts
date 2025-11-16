@@ -23,6 +23,7 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
   if (!user) {
     throw new Error("Unauthorized");
   }
+  const userId = (user as any).userId || user._id;
 
   const { auth, headers } = await authComponent.getAuth(createAuth, ctx);
 
@@ -40,7 +41,7 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
     body: {
       providerId: GITHUB_PROVIDER_ID,
       accountId: githubAccount.accountId,
-      userId: user._id,
+      userId,
     },
   });
 
