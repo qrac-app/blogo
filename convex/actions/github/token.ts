@@ -51,15 +51,17 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
     providerId: githubAccount.providerId,
     scopes: (githubAccount as any).scopes,
     accountUserId: (githubAccount as any).userId,
+    keys: Object.keys(githubAccount),
   });
 
   const accountUserId = (githubAccount as any).userId ?? userId;
+  const accountIdForToken = (githubAccount as any)._id ?? githubAccount.accountId;
 
   const tokenResponse = await auth.api.getAccessToken({
     headers,
     body: {
       providerId: GITHUB_PROVIDER_ID,
-      accountId: githubAccount.accountId,
+      accountId: accountIdForToken,
       userId: accountUserId,
     },
   });
@@ -68,6 +70,7 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
     accessTokenExpiresAt: tokenResponse?.accessTokenExpiresAt,
     scopes: tokenResponse?.scopes,
     accountUserId,
+    accountIdForToken,
   });
 
   if (!tokenResponse?.accessToken) {
