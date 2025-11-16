@@ -7,6 +7,7 @@ import { formatDistanceToNow } from "date-fns";
 import { AlertCircle, GitBranch, Loader2, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 
+import { authClient } from "~/lib/auth-client";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
@@ -42,10 +43,12 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     listRepositories: FunctionReference<"action">;
     listBranches: FunctionReference<"action">;
     detectFramework: FunctionReference<"action">;
+    tokenStatus: FunctionReference<"action">;
   };
   const listRepositories = useAction(githubActions.listRepositories);
   const listBranches = useAction(githubActions.listBranches);
   const detectFramework = useAction(githubActions.detectFramework);
+  const checkToken = useAction(githubActions.tokenStatus);
   const updateConnection = useMutation(api.mutations.github.updateConnection);
   const { isAuthenticated, isLoading } = useConvexAuth();
 
@@ -59,6 +62,8 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
   const [loadingBranches, setLoadingBranches] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tokenOk, setTokenOk] = useState<boolean | null>(null);
+  const [tokenMessage, setTokenMessage] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
 
@@ -108,6 +113,8 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
   useEffect(() => {
     if (!open || isLoading || !isAuthenticated) return;
 
+    setTokenOk(null);
+    setTokenMessage(null);
     setRepositories([]);
     setBranches([]);
     setSelectedRepo(null);
@@ -116,11 +123,29 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     setPage(1);
     setHasMore(false);
     setError(null);
-    void fetchRepositories(1, false);
-  }, [open, fetchRepositories, isAuthenticated, isLoading]);
+    void (async () => {
+      try {
+        const status = await checkToken({});
+        if (!status?.hasToken) {
+          setTokenOk(false);
+          setTokenMessage(
+            status?.reason ?? "GitHub account not linked. Please reconnect your GitHub account.",
+          );
+          return;
+        }
+        setTokenOk(true);
+        setTokenMessage(null);
+        void fetchRepositories(1, false);
+      } catch (err) {
+        setTokenOk(false);
+        const message = err instanceof Error ? err.message : "Unable to verify GitHub token.";
+        setTokenMessage(message);
+      }
+    })();
+  }, [open, fetchRepositories, isAuthenticated, isLoading, checkToken]);
 
   useEffect(() => {
-    if (!open || !selectedRepo || isLoading || !isAuthenticated) {
+    if (!open || !selectedRepo || isLoading || !isAuthenticated || tokenOk === false) {
       setBranches([]);
       return;
     }
@@ -227,6 +252,18 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         </DialogHeader>
 
         <div className="space-y-4 py-4">
+          {tokenOk === false && (
+            <div className="rounded-lg border border-destructive bg-destructive/5 p-4 text-sm text-destructive">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4" />
+                <span>{tokenMessage ?? "GitHub token missing. Please reconnect GitHub."}</span>
+              </div>
+              <div className="mt-3">
+                <ReconnectGitHub />
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label>Search Repositories</Label>
             <div className="relative">
@@ -362,5 +399,36 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ReconnectGitHub() {
+  const [reconnecting, setReconnecting] = useState(false);
+
+  const handleReconnect = async () => {
+    setReconnecting(true);
+    try {
+      await authClient.signIn.social({
+        provider: "github",
+        callbackURL: "/dashboard?github-connected=true",
+      });
+    } catch (error) {
+      console.error("GitHub reconnect error:", error);
+      toast.error("Failed to start GitHub reconnect. Please try again.");
+      setReconnecting(false);
+    }
+  };
+
+  return (
+    <Button onClick={handleReconnect} disabled={reconnecting} className="gap-2">
+      {reconnecting ? (
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Reconnecting...
+        </>
+      ) : (
+        "Reconnect GitHub"
+      )}
+    </Button>
   );
 }
