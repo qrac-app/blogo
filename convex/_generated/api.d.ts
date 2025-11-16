@@ -14,6 +14,7 @@ import type * as actions_github_errors from "../actions/github/errors.js";
 import type * as actions_github_listBranches from "../actions/github/listBranches.js";
 import type * as actions_github_listRepositories from "../actions/github/listRepositories.js";
 import type * as actions_github_token from "../actions/github/token.js";
+import type * as actions_github_tokenStatus from "../actions/github/tokenStatus.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
 import type * as mutations_github from "../mutations/github.js";
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   "actions/github/listBranches": typeof actions_github_listBranches;
   "actions/github/listRepositories": typeof actions_github_listRepositories;
   "actions/github/token": typeof actions_github_token;
+  "actions/github/tokenStatus": typeof actions_github_tokenStatus;
   auth: typeof auth;
   http: typeof http;
   "mutations/github": typeof mutations_github;
