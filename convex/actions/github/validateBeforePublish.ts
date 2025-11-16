@@ -1,12 +1,12 @@
 "use node";
 
 import { Octokit } from "@octokit/rest";
-import { action } from "convex/server";
+import { action } from "../../_generated/server";
+import { api } from "../../_generated/api";
 
 import { authComponent } from "../../auth";
 import { fetchGitHubAccessToken } from "./token";
 import { mapGitHubError } from "./errors";
-import { validateContentCollections } from "./validateContentCollections";
 
 type ValidationResult = {
   valid: boolean;
@@ -35,10 +35,7 @@ export const validateBeforePublish = action({
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_userId", (q) => q.eq("userId", user._id))
-      .first();
+    const connection = await ctx.runQuery(api.queries.github.getConnection as any, {});
 
     if (!connection || !connection.repoOwner || !connection.repoName) {
       return {
@@ -60,8 +57,8 @@ export const validateBeforePublish = action({
 
     // Run key checks in parallel for speed
     try {
-      const [me, repo, branch] = await Promise.all([
-        octokit.users.getAuthenticated(), // token valid
+      await octokit.users.getAuthenticated(); // token valid
+      const [repo, branch] = await Promise.all([
         octokit.repos.get({ owner: connection.repoOwner, repo: connection.repoName }),
         octokit.repos.getBranch({
           owner: connection.repoOwner,
@@ -80,11 +77,12 @@ export const validateBeforePublish = action({
         errors.push(`Branch '${connection.branch}' not found.`);
       }
     } catch (error) {
-      if (error?.status === 401) {
+      const status = (error as any)?.status;
+      if (status === 401) {
         errors.push("GitHub token expired. Please reconnect.");
-      } else if (error?.status === 403) {
+      } else if (status === 403) {
         errors.push("Permission denied. Re-authorize blogo to access repository.");
-      } else if (error?.status === 404) {
+      } else if (status === 404) {
         errors.push(
           `Repository or branch not found. It may have been deleted, renamed, or made private.`,
         );
@@ -99,7 +97,7 @@ export const validateBeforePublish = action({
     // Content-collections (advisory only)
     try {
       if (connection.framework) {
-        const cc = await ctx.runAction(validateContentCollections, {
+        const cc = await ctx.runAction(api.actions.github.validateContentCollections as any, {
           repoOwner: connection.repoOwner,
           repoName: connection.repoName,
           framework: connection.framework,

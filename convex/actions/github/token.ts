@@ -1,6 +1,7 @@
 "use node";
 
 import type { ActionCtx } from "../../_generated/server";
+import { api } from "../../_generated/api";
 import { authComponent, createAuth } from "../../auth";
 import { mapGitHubError } from "./errors";
 
@@ -88,12 +89,9 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
     return tokenResponse.accessToken;
   } catch (error) {
     if (typeof error === "object" && error !== null && (error as any).status === 401) {
-      const existing = await ctx.db
-        .query("githubConnections")
-        .withIndex("by_userId", (q) => q.eq("userId", user._id))
-        .first();
+      const existing = await ctx.runQuery(api.queries.github.getConnection, {});
       if (existing) {
-        await ctx.db.delete(existing._id);
+        await ctx.runMutation(api.mutations.github.disconnect as any, {});
         console.warn("fetchGitHubAccessToken: deleted invalid connection after 401", {
           connectionId: existing._id,
           userId: user._id,

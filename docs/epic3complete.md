@@ -26,3 +26,38 @@
 - Wire `validateBeforePublish` into the publish action (Epic 7) and surface errors/warnings in the publish UI.
 - Add a lightweight error alert component to show ConvexErrors (title/message/action) in repo picker/status widget; add rate-limit countdown display for 403 limit cases.
 - If desired, add content-collections validation persistence to status widget refresh (already stored on connection). 
+
+
+ Epic 3 is effectively wrapped up. I added docs/epic3complete.md
+  summarizing what’s done, key files, and remaining follow-ups.  
+                                                                 
+  Quick status:                                                  
+                                                                 
+  - Stories 3.1–3.6 implemented: connect, repo select, framework 
+    detect, content-collections advisory, status widget,         
+    disconnect/switch, repo picker UI cleanup.                   
+  - Story 3.7: backend error mapping + token auto-clear on       
+    401; ConvexErrors are user-friendly. Frontend rate-limit     
+    countdown/error alerts still to wire.                        
+  - Story 3.8: pre-publish validator action exists (token/repo/  
+    perm/branch + advisory content-collections, 5m cache); needs 
+    integration into publish flow (Epic 7).                      
+                                                                 
+  Next steps (highlighted in the doc):                           
+                                                                 
+  - Hook validateBeforePublish into Epic 7 publish UI and display    errors/warnings.                                             
+  - Add a small error alert UI + optional rate-limit countdown   
+    display.                                                     
+  - Run npx convex dev to regenerate types after schema changes  
+    before next deploy.                                          
+                                                                 
+  Key new files:                                                 
+                                                                 
+  - convex/actions/github/validateBeforePublish.ts, .../         
+    errors.ts, token.ts (auto-clear),                            
+    validateContentCollections.ts                                
+  - convex/mutations/github.ts (disconnect +                     
+    contentCollectionsStatus)                                    
+  - src/components/github/GitHubConnectionStatus.tsx,            
+    DisconnectDialog.tsx, updated RepositorySelectionModal.tsx   
+  - docs/epic3complete.md 
