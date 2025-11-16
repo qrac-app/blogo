@@ -4,6 +4,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Better Auth requires a fully-qualified base URL (including https://)
+  SITE_URL = "https://bloggardenai.netlify.app"
 
 # SSR routing - redirect to Netlify Function
 # Note: This redirect is handled automatically by @netlify/vite-plugin-tanstack-start

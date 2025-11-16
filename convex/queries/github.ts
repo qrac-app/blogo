@@ -1,9 +1,9 @@
-import { authQuery } from "../auth";
+import { authQuery, authComponent } from "../auth";
 
 export const getConnection = authQuery({
   args: {},
   handler: async (ctx) => {
-    const user = await ctx.auth.getUser();
+    const user = await authComponent.getAuthUser(ctx);
     if (!user) return null;
     
     return await ctx.db

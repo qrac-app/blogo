@@ -10,7 +10,7 @@ export const detectFramework = authAction({
     repoName: v.string(),
   },
   handler: async (ctx) => {
-    const user = await ctx.auth.getUser();
+    const user = await ctx.auth.getUserIdentity();
     if (!user) {
       throw new Error("Unauthorized");
     }

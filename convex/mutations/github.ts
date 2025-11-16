@@ -1,11 +1,11 @@
 import { v } from "convex/values";
 
-import { authMutation } from "../auth";
+import { authMutation, authComponent } from "../auth";
 
 export const saveConnection = authMutation({
   args: {},
   handler: async (ctx) => {
-    const user = await ctx.auth.getUser();
+    const user = await authComponent.getAuthUser(ctx);
     if (!user) throw new Error("Unauthorized");
     
     // Check if connection already exists
@@ -49,7 +49,7 @@ export const updateConnection = authMutation({
     ),
   },
   handler: async (ctx, args) => {
-    const user = await ctx.auth.getUser();
+    const user = await authComponent.getAuthUser(ctx);
     if (!user) throw new Error("Unauthorized");
 
     const connection = await ctx.db

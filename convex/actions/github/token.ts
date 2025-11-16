@@ -6,7 +6,7 @@ import { authComponent, createAuth } from "../../auth";
 const GITHUB_PROVIDER_ID = "github";
 
 export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
-  const user = await ctx.auth.getUser();
+  const user = await authComponent.getAuthUser(ctx);
   if (!user) {
     throw new Error("Unauthorized");
   }
