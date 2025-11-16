@@ -25,7 +25,7 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
   if (!user) {
     throw new Error("Unauthorized");
   }
-  const userId = (user as any).userId || user._id;
+  const userId = (user as any).userId ?? String((user as any)._id ?? "");
   console.log("fetchGitHubAccessToken: user resolved", {
     userId,
     convexUserId: user._id,
