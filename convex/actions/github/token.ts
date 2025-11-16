@@ -7,34 +7,50 @@ const GITHUB_PROVIDER_ID = "github";
 
 export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
   // Debug logging to help diagnose missing env/config in Convex deployment
-  console.log("Fetching GitHub Token. Verifying environment...");
-  console.log("SITE_URL seen by Convex:", process.env.SITE_URL);
-  console.log(
-    "GITHUB_CLIENT_ID seen by Convex:",
-    process.env.GITHUB_CLIENT_ID ? "Set" : "NOT SET",
-  );
-  // Avoid logging the secret value; only log presence
-  console.log(
-    "GITHUB_CLIENT_SECRET seen by Convex:",
-    process.env.GITHUB_CLIENT_SECRET ? "Set" : "NOT SET",
-  );
+  console.log("fetchGitHubAccessToken: starting");
+  console.log("fetchGitHubAccessToken: env check", {
+    SITE_URL: process.env.SITE_URL,
+    CONVEX_SITE_URL: process.env.CONVEX_SITE_URL,
+    GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID ? "SET" : "NOT_SET",
+    GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET ? "SET" : "NOT_SET",
+    BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ? "SET" : "NOT_SET",
+    // Avoid logging actual secrets
+  });
+  console.log("fetchGitHubAccessToken: deployment", {
+    CONVEX_DEPLOYMENT: process.env.CONVEX_DEPLOYMENT,
+    NODE_ENV: process.env.NODE_ENV,
+  });
 
   const user = await authComponent.getAuthUser(ctx);
   if (!user) {
     throw new Error("Unauthorized");
   }
   const userId = (user as any).userId || user._id;
+  console.log("fetchGitHubAccessToken: user resolved", {
+    userId,
+    convexUserId: user._id,
+  });
 
   const { auth, headers } = await authComponent.getAuth(createAuth, ctx);
+  console.log("fetchGitHubAccessToken: got auth component, headers present");
 
   const accounts = await auth.api.listUserAccounts({ headers });
-  const githubAccount = accounts.find(
-    (account) => account.providerId === GITHUB_PROVIDER_ID,
-  );
+  console.log("fetchGitHubAccessToken: accounts fetched", {
+    count: accounts.length,
+    providers: accounts.map((a) => a.providerId),
+  });
+  const githubAccount = accounts.find((account) => account.providerId === GITHUB_PROVIDER_ID);
 
   if (!githubAccount) {
+    console.warn("fetchGitHubAccessToken: no GitHub account found for user", { userId });
     throw new Error("GitHub account not linked. Please reconnect.");
   }
+
+  console.log("fetchGitHubAccessToken: github account found", {
+    accountId: githubAccount.accountId,
+    providerId: githubAccount.providerId,
+    scopes: (githubAccount as any).scopes,
+  });
 
   const tokenResponse = await auth.api.getAccessToken({
     headers,
@@ -44,8 +60,17 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
       userId,
     },
   });
+  console.log("fetchGitHubAccessToken: token response", {
+    hasAccessToken: Boolean(tokenResponse?.accessToken),
+    accessTokenExpiresAt: tokenResponse?.accessTokenExpiresAt,
+    scopes: tokenResponse?.scopes,
+  });
 
   if (!tokenResponse?.accessToken) {
+    console.warn("fetchGitHubAccessToken: missing access token after getAccessToken call", {
+      accountId: githubAccount.accountId,
+      userId,
+    });
     throw new Error("GitHub access token unavailable. Please reconnect.");
   }
 
