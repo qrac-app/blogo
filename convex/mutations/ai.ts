@@ -21,7 +21,6 @@ export const startGeneration = authMutation({
     await ctx.scheduler.runAfter(0, generateBlogRef, {
       blogId: args.blogId,
       topic: args.topic,
-      userId,
     });
   },
 });

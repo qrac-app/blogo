@@ -13,7 +13,6 @@ export const generateBlog = action({
   args: {
     blogId: v.id("blogs"),
     topic: v.string(),
-    userId: v.string(),
   },
   handler: async (ctx, args): Promise<void> => {
 
@@ -69,7 +68,6 @@ export const generateBlog = action({
         {
           topic: args.topic,
           title,
-          userId: args.userId,
           blogId: args.blogId,
         },
       );

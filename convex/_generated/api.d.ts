@@ -12,6 +12,7 @@ import type * as actions_ai_calculateSeoScore from "../actions/ai/calculateSeoSc
 import type * as actions_ai_generateBlog from "../actions/ai/generateBlog.js";
 import type * as actions_ai_generateContent from "../actions/ai/generateContent.js";
 import type * as actions_ai_generateHeroImage from "../actions/ai/generateHeroImage.js";
+import type * as actions_ai_generateHeroImageAi from "../actions/ai/generateHeroImageAi.js";
 import type * as actions_ai_researchSources from "../actions/ai/researchSources.js";
 import type * as actions_github_detectFramework from "../actions/github/detectFramework.js";
 import type * as actions_github_errors from "../actions/github/errors.js";
@@ -25,6 +26,7 @@ import type * as auth from "../auth.js";
 import type * as http from "../http.js";
 import type * as lib_fallbackImages from "../lib/fallbackImages.js";
 import type * as lib_r2 from "../lib/r2.js";
+import type * as lib_unsplash from "../lib/unsplash.js";
 import type * as mutations_ai from "../mutations/ai.js";
 import type * as mutations_blogs from "../mutations/blogs.js";
 import type * as mutations_github from "../mutations/github.js";
@@ -44,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   "actions/ai/generateBlog": typeof actions_ai_generateBlog;
   "actions/ai/generateContent": typeof actions_ai_generateContent;
   "actions/ai/generateHeroImage": typeof actions_ai_generateHeroImage;
+  "actions/ai/generateHeroImageAi": typeof actions_ai_generateHeroImageAi;
   "actions/ai/researchSources": typeof actions_ai_researchSources;
   "actions/github/detectFramework": typeof actions_github_detectFramework;
   "actions/github/errors": typeof actions_github_errors;
@@ -57,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/fallbackImages": typeof lib_fallbackImages;
   "lib/r2": typeof lib_r2;
+  "lib/unsplash": typeof lib_unsplash;
   "mutations/ai": typeof mutations_ai;
   "mutations/blogs": typeof mutations_blogs;
   "mutations/github": typeof mutations_github;
