@@ -12,6 +12,8 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 
+const apiAny = api as any;
+
 export const Route = createFileRoute("/dashboard/drafts")({
   beforeLoad: ({ context }) => {
     if (!context.userId) {
@@ -22,8 +24,8 @@ export const Route = createFileRoute("/dashboard/drafts")({
 });
 
 function DraftsPage() {
-  const drafts = useQuery(api.queries.blogs.listDrafts);
-  const retryGeneration = useMutation(api.mutations.ai.retryGeneration);
+  const drafts = useQuery(apiAny.queries.blogs.listDrafts);
+  const retryGeneration = useMutation(apiAny.mutations.ai.retryGeneration);
 
   const handleRetry = async (blogId: string) => {
     try {
@@ -59,7 +61,7 @@ function DraftsPage() {
     <div className="max-w-4xl mx-auto p-6 space-y-4">
       <h1 className="text-2xl font-bold">Drafts</h1>
 
-      {drafts.map((blog) => (
+      {drafts.map((blog: any) => (
         <Card key={blog._id}>
           <CardHeader>
             <CardTitle>{blog.title}</CardTitle>
@@ -106,4 +108,3 @@ function DraftsPage() {
     </div>
   );
 }
-

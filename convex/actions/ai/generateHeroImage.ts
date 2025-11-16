@@ -1,7 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import Jimp from "jimp";
+import { Jimp } from "jimp";
 import { GoogleGenAI } from "@google/genai";
 
 import { action, type ActionCtx } from "../../_generated/server";
@@ -75,9 +75,16 @@ async function generateImageBufferFromGemini(
   const imageBuffer = Buffer.from(base64Data, "base64");
 
   const image = await Jimp.read(imageBuffer);
-  image.cover(1200, 630);
-  image.quality(85);
-  const webpBuffer = await image.getBufferAsync(Jimp.MIME_WEBP);
+  await image.cover({ w: 1200, h: 630 });
+  const webpBuffer = await new Promise<Buffer>((resolve, reject) => {
+    image.getBuffer("image/webp" as any, (err: Error | null, buffer: Buffer) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(buffer);
+      }
+    });
+  });
 
   return webpBuffer;
 }

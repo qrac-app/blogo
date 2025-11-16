@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 
+const apiAny = api as any;
+
 export const Route = createFileRoute("/dashboard/generate")({
   beforeLoad: ({ context }) => {
     if (!context.userId) {
@@ -23,8 +25,8 @@ function GenerateBlogPage() {
   const [topic, setTopic] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const createBlog = useMutation(api.mutations.blogs.createBlog);
-  const startGeneration = useMutation(api.mutations.ai.startGeneration);
+  const createBlog = useMutation(apiAny.mutations.blogs.createBlog);
+  const startGeneration = useMutation(apiAny.mutations.ai.startGeneration);
 
   const handleGenerate = async () => {
     if (!topic.trim() || !isAuthenticated) return;

@@ -8,6 +8,10 @@
  * @module
  */
 
+import type * as actions_ai_calculateSeoScore from "../actions/ai/calculateSeoScore.js";
+import type * as actions_ai_generateBlog from "../actions/ai/generateBlog.js";
+import type * as actions_ai_generateContent from "../actions/ai/generateContent.js";
+import type * as actions_ai_generateHeroImage from "../actions/ai/generateHeroImage.js";
 import type * as actions_ai_researchSources from "../actions/ai/researchSources.js";
 import type * as actions_github_detectFramework from "../actions/github/detectFramework.js";
 import type * as actions_github_errors from "../actions/github/errors.js";
@@ -19,7 +23,12 @@ import type * as actions_github_validateBeforePublish from "../actions/github/va
 import type * as actions_github_validateContentCollections from "../actions/github/validateContentCollections.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
+import type * as lib_fallbackImages from "../lib/fallbackImages.js";
+import type * as lib_r2 from "../lib/r2.js";
+import type * as mutations_ai from "../mutations/ai.js";
+import type * as mutations_blogs from "../mutations/blogs.js";
 import type * as mutations_github from "../mutations/github.js";
+import type * as queries_blogs from "../queries/blogs.js";
 import type * as queries_github from "../queries/github.js";
 import type * as testing_testFirecrawl from "../testing/testFirecrawl.js";
 import type * as users from "../users.js";
@@ -31,6 +40,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "actions/ai/calculateSeoScore": typeof actions_ai_calculateSeoScore;
+  "actions/ai/generateBlog": typeof actions_ai_generateBlog;
+  "actions/ai/generateContent": typeof actions_ai_generateContent;
+  "actions/ai/generateHeroImage": typeof actions_ai_generateHeroImage;
   "actions/ai/researchSources": typeof actions_ai_researchSources;
   "actions/github/detectFramework": typeof actions_github_detectFramework;
   "actions/github/errors": typeof actions_github_errors;
@@ -42,7 +55,12 @@ declare const fullApi: ApiFromModules<{
   "actions/github/validateContentCollections": typeof actions_github_validateContentCollections;
   auth: typeof auth;
   http: typeof http;
+  "lib/fallbackImages": typeof lib_fallbackImages;
+  "lib/r2": typeof lib_r2;
+  "mutations/ai": typeof mutations_ai;
+  "mutations/blogs": typeof mutations_blogs;
   "mutations/github": typeof mutations_github;
+  "queries/blogs": typeof queries_blogs;
   "queries/github": typeof queries_github;
   "testing/testFirecrawl": typeof testing_testFirecrawl;
   users: typeof users;
@@ -2172,6 +2190,130 @@ export declare const components: {
       findOne: FunctionReference<"query", "internal", any, any>;
       update: FunctionReference<"mutation", "internal", any, any>;
       updateMany: FunctionReference<"mutation", "internal", any, any>;
+    };
+  };
+  r2: {
+    lib: {
+      deleteMetadata: FunctionReference<
+        "mutation",
+        "internal",
+        { bucket: string; key: string },
+        null
+      >;
+      deleteObject: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          accessKeyId: string;
+          bucket: string;
+          endpoint: string;
+          key: string;
+          secretAccessKey: string;
+        },
+        null
+      >;
+      deleteR2Object: FunctionReference<
+        "action",
+        "internal",
+        {
+          accessKeyId: string;
+          bucket: string;
+          endpoint: string;
+          key: string;
+          secretAccessKey: string;
+        },
+        null
+      >;
+      getMetadata: FunctionReference<
+        "query",
+        "internal",
+        {
+          accessKeyId: string;
+          bucket: string;
+          endpoint: string;
+          key: string;
+          secretAccessKey: string;
+        },
+        {
+          bucket: string;
+          bucketLink: string;
+          contentType?: string;
+          key: string;
+          lastModified: string;
+          link: string;
+          sha256?: string;
+          size?: number;
+          url: string;
+        } | null
+      >;
+      listMetadata: FunctionReference<
+        "query",
+        "internal",
+        {
+          accessKeyId: string;
+          bucket: string;
+          cursor?: string;
+          endpoint: string;
+          limit?: number;
+          secretAccessKey: string;
+        },
+        {
+          continueCursor: string;
+          isDone: boolean;
+          page: Array<{
+            bucket: string;
+            bucketLink: string;
+            contentType?: string;
+            key: string;
+            lastModified: string;
+            link: string;
+            sha256?: string;
+            size?: number;
+            url: string;
+          }>;
+          pageStatus?: null | "SplitRecommended" | "SplitRequired";
+          splitCursor?: null | string;
+        }
+      >;
+      store: FunctionReference<
+        "action",
+        "internal",
+        {
+          accessKeyId: string;
+          bucket: string;
+          endpoint: string;
+          secretAccessKey: string;
+          url: string;
+        },
+        any
+      >;
+      syncMetadata: FunctionReference<
+        "action",
+        "internal",
+        {
+          accessKeyId: string;
+          bucket: string;
+          endpoint: string;
+          key: string;
+          onComplete?: string;
+          secretAccessKey: string;
+        },
+        null
+      >;
+      upsertMetadata: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          bucket: string;
+          contentType?: string;
+          key: string;
+          lastModified: string;
+          link: string;
+          sha256?: string;
+          size?: number;
+        },
+        { isNew: boolean }
+      >;
     };
   };
 };

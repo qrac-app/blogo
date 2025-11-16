@@ -6,6 +6,9 @@ import { internal, api } from "../../_generated/api";
 import { action } from "../../_generated/server";
 import { inferCategory } from "../../lib/fallbackImages";
 
+const internalApi = internal as any;
+const publicApi = api as any;
+
 export const generateBlog = action({
   args: {
     blogId: v.id("blogs"),
@@ -13,8 +16,11 @@ export const generateBlog = action({
     userId: v.string(),
   },
   handler: async (ctx, args): Promise<void> => {
+    const ctxAny = ctx as any;
+    const db = ctxAny.db;
+
     try {
-      const blog = await ctx.db.get(args.blogId);
+      const blog = await db.get(args.blogId);
 
       if (!blog) {
         throw new Error("Blog not found");
@@ -25,7 +31,7 @@ export const generateBlog = action({
       const sources =
         category === "tech" || category === "ai"
           ? await ctx.runAction(
-              internal.actions.ai.researchSources
+        internalApi.actions.ai.researchSources
                 .researchTechnicalSources,
               {
                 topic: args.topic,
@@ -33,7 +39,7 @@ export const generateBlog = action({
               },
             )
           : await ctx.runAction(
-              internal.actions.ai.researchSources.researchSources,
+        internalApi.actions.ai.researchSources.researchSources,
               {
                 topic: args.topic,
                 limit: 5,
@@ -46,7 +52,7 @@ export const generateBlog = action({
         description,
         tags,
       } = await ctx.runAction(
-        api.actions.ai.generateContent.generateContent,
+        publicApi.actions.ai.generateContent.generateContent,
         {
           topic: args.topic,
           sources,
@@ -54,7 +60,7 @@ export const generateBlog = action({
       );
 
       const heroImageUrl = await ctx.runAction(
-        api.actions.ai.generateHeroImage.generateHeroImage,
+        publicApi.actions.ai.generateHeroImage.generateHeroImage,
         {
           topic: args.topic,
           title,
@@ -64,7 +70,7 @@ export const generateBlog = action({
       );
 
       const seoScore = await ctx.runAction(
-        api.actions.ai.calculateSeoScore.calculateSeoScore,
+        publicApi.actions.ai.calculateSeoScore.calculateSeoScore,
         {
           content,
           title,
@@ -91,7 +97,7 @@ export const generateBlog = action({
 
       const now = Date.now();
 
-      await ctx.db.patch(args.blogId, {
+      await db.patch(args.blogId, {
         title,
         slug: blog.slug,
         content,
@@ -117,7 +123,7 @@ export const generateBlog = action({
         stack: error?.stack,
       });
 
-      await ctx.db.patch(args.blogId, {
+      await db.patch(args.blogId, {
         status: "failed",
         errorMessage:
           error instanceof Error ? error.message : String(error),
