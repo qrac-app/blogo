@@ -2,8 +2,10 @@ import { v } from "convex/values";
 
 import { internal } from "../_generated/api";
 import { authMutation, authComponent } from "../auth";
+import type { SchedulableFunctionReference } from "convex/server";
 
 const internalApi = internal as any;
+const generateBlogRef = internalApi.actions.ai.generateBlog.generateBlog as SchedulableFunctionReference;
 
 export const startGeneration = authMutation({
   args: {
@@ -16,7 +18,7 @@ export const startGeneration = authMutation({
 
     const userId = (user as any).userId || user._id.toString();
 
-    await ctx.scheduler.runAfter(0, internalApi.actions.ai.generateBlog, {
+    await ctx.scheduler.runAfter(0, generateBlogRef, {
       blogId: args.blogId,
       topic: args.topic,
       userId,
@@ -54,7 +56,7 @@ export const retryGeneration = authMutation({
 
     const topic = blog.title;
 
-    await ctx.scheduler.runAfter(0, internalApi.actions.ai.generateBlog, {
+    await ctx.scheduler.runAfter(0, generateBlogRef, {
       blogId: args.blogId,
       topic,
       userId,
