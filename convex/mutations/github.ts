@@ -28,7 +28,7 @@ export const saveConnection = authMutation({
         repoOwner: "", // Will be set in Story 3.2
         repoName: "", // Will be set in Story 3.2
         branch: "main", // Default branch
-        framework: "tanstack-start", // Placeholder - Story 3.3 will detect
+        framework: null, // Framework detected in Story 3.3
         connectedAt: Math.floor(Date.now() / 1000),
       });
       return { connectionId, isNew: true };
@@ -46,6 +46,7 @@ export const updateConnection = authMutation({
       v.literal("astro"),
       v.literal("nuxt"),
       v.literal("tanstack-start"),
+      v.null(),
     ),
   },
   handler: async (ctx, args) => {

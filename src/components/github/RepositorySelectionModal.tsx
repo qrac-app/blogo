@@ -36,12 +36,22 @@ interface BranchInfo {
   protected: boolean;
 }
 
+type FrameworkOption = "nextjs" | "astro" | "nuxt" | "tanstack-start";
+const FRAMEWORK_LABELS: Record<FrameworkOption, string> = {
+  nextjs: "Next.js",
+  astro: "Astro",
+  nuxt: "Nuxt",
+  "tanstack-start": "TanStack Start",
+};
+
 export function RepositorySelectionModal({ open, onComplete }: RepositorySelectionModalProps) {
   // Actions exposed via generated Convex API
-  const listRepositories = useAction(api["actions/github/listRepositories"].listRepositories);
-  const listBranches = useAction(api["actions/github/listBranches"].listBranches);
-  const detectFramework = useAction(api["actions/github/detectFramework"].detectFramework);
-  const checkToken = useAction(api["actions/github/tokenStatus"].tokenStatus);
+  const listRepositories = useAction(
+    (api as any)["actions/github/listRepositories"].listRepositories,
+  );
+  const listBranches = useAction((api as any)["actions/github/listBranches"].listBranches);
+  const detectFramework = useAction((api as any)["actions/github/detectFramework"].detectFramework);
+  const checkToken = useAction((api as any)["actions/github/tokenStatus"].tokenStatus);
   const updateConnection = useMutation(api.mutations.github.updateConnection);
   const { isAuthenticated, isLoading } = useConvexAuth();
 
@@ -59,6 +69,9 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
   const [tokenMessage, setTokenMessage] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
+  const [framework, setFramework] = useState<FrameworkOption | null>(null);
+  const [frameworkError, setFrameworkError] = useState<string | null>(null);
+  const [frameworkLoading, setFrameworkLoading] = useState(false);
 
   const filteredRepos = useMemo(() => {
     if (!searchQuery) return repositories;
@@ -116,6 +129,9 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     setPage(1);
     setHasMore(false);
     setError(null);
+    setFramework(null);
+    setFrameworkError(null);
+    setFrameworkLoading(false);
     void (async () => {
       try {
         const status = await checkToken({});
@@ -170,6 +186,43 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     })();
   }, [open, selectedRepo, repositories, listBranches, isAuthenticated, isLoading]);
 
+  useEffect(() => {
+    if (!open || !selectedRepo || isLoading || !isAuthenticated || tokenOk === false) {
+      setFramework(null);
+      setFrameworkError(null);
+      setFrameworkLoading(false);
+      return;
+    }
+
+    const repo = repositories.find((item) => item.fullName === selectedRepo);
+    if (!repo) return;
+
+    setFrameworkLoading(true);
+    setFrameworkError(null);
+    void (async () => {
+      try {
+        const detection = await detectFramework({ repoOwner: repo.owner, repoName: repo.name });
+        setFramework((detection?.framework as FrameworkOption | null) ?? null);
+        setFrameworkError(detection?.error ?? null);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to detect framework. Please select manually.";
+        setFramework(null);
+        setFrameworkError(message);
+      } finally {
+        setFrameworkLoading(false);
+      }
+    })();
+  }, [
+    open,
+    selectedRepo,
+    repositories,
+    detectFramework,
+    isAuthenticated,
+    isLoading,
+    tokenOk,
+  ]);
+
   const handleRetry = () => {
     void fetchRepositories(1, false);
   };
@@ -181,6 +234,9 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
 
   const handleRepoChange = (value: string) => {
     setSelectedRepo(value);
+    setFramework(null);
+    setFrameworkError(null);
+    setFrameworkLoading(false);
   };
 
   const handleSave = async () => {
@@ -197,19 +253,13 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
 
     const branch = selectedBranch || repo.defaultBranch || "main";
 
+    if (!framework) {
+      toast.error("Select a framework (auto-detection failed).");
+      return;
+    }
+
     try {
       setSaving(true);
-      const detection = await detectFramework({
-        repoOwner: repo.owner,
-        repoName: repo.name,
-      });
-
-      if (detection?.error) {
-        toast.warning(detection.error);
-      }
-
-      const framework = detection?.framework ?? "tanstack-start";
-
       await updateConnection({
         repoOwner: repo.owner,
         repoName: repo.name,
@@ -377,10 +427,57 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
               )}
             </div>
           )}
+
+          {selectedRepo && (
+            <div className="space-y-2">
+              <Label>Framework</Label>
+              {frameworkLoading ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Detecting framework...
+                </div>
+              ) : (
+                <>
+                  {framework && (
+                    <div className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+                      Detected: {FRAMEWORK_LABELS[framework]}
+                    </div>
+                  )}
+                  {frameworkError && (
+                    <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                      {frameworkError}
+                    </div>
+                  )}
+                  <Select
+                    value={framework ?? ""}
+                    onValueChange={(value) => setFramework(value as FrameworkOption)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select framework (auto-detected above)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(FRAMEWORK_LABELS).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Auto-detection runs from package.json. Adjust manually if the detected framework
+                    looks wrong.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         <DialogFooter>
-          <Button onClick={handleSave} disabled={!selectedRepo || saving || loadingBranches}>
+          <Button
+            onClick={handleSave}
+            disabled={!selectedRepo || saving || loadingBranches || frameworkLoading}
+          >
             {saving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving selection...

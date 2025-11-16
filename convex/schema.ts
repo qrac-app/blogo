@@ -17,7 +17,8 @@ export default defineSchema({
       v.literal("nextjs"),
       v.literal("astro"),
       v.literal("nuxt"),
-      v.literal("tanstack-start")
+      v.literal("tanstack-start"),
+      v.null()
     ),
     connectedAt: v.number(), // Unix timestamp (seconds)
   }).index("by_userId", ["userId"]),

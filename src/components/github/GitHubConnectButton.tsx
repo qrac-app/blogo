@@ -13,7 +13,9 @@ export function GitHubConnectButton() {
   const [checkingToken, setCheckingToken] = useState(false);
   const [hasToken, setHasToken] = useState<"unknown" | "ok" | "missing">("unknown");
   
-  const checkToken = useAction(api["actions/github/tokenStatus"].tokenStatus);
+  const checkToken = useAction(
+    (api as any)["actions/github/tokenStatus"].tokenStatus,
+  );
   const connection = useQuery(api.queries.github.getConnection);
   const { isAuthenticated, isLoading } = useConvexAuth();
 
