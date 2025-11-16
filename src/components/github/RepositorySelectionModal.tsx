@@ -51,6 +51,9 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
   );
   const listBranches = useAction((api as any)["actions/github/listBranches"].listBranches);
   const detectFramework = useAction((api as any)["actions/github/detectFramework"].detectFramework);
+  const validateContentCollections = useAction(
+    (api as any)["actions/github/validateContentCollections"].validateContentCollections,
+  );
   const checkToken = useAction((api as any)["actions/github/tokenStatus"].tokenStatus);
   const updateConnection = useMutation(api.mutations.github.updateConnection);
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -72,6 +75,10 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
   const [framework, setFramework] = useState<FrameworkOption | null>(null);
   const [frameworkError, setFrameworkError] = useState<string | null>(null);
   const [frameworkLoading, setFrameworkLoading] = useState(false);
+  const [validationStatus, setValidationStatus] = useState<"configured" | "missing" | "error" | null>(null);
+  const [validationMessage, setValidationMessage] = useState<string | null>(null);
+  const [validationGuide, setValidationGuide] = useState<string | null>(null);
+  const [validationLoading, setValidationLoading] = useState(false);
 
   const filteredRepos = useMemo(() => {
     if (!searchQuery) return repositories;
@@ -132,6 +139,10 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     setFramework(null);
     setFrameworkError(null);
     setFrameworkLoading(false);
+    setValidationStatus(null);
+    setValidationMessage(null);
+    setValidationGuide(null);
+    setValidationLoading(false);
     void (async () => {
       try {
         const status = await checkToken({});
@@ -191,6 +202,10 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
       setFramework(null);
       setFrameworkError(null);
       setFrameworkLoading(false);
+      setValidationStatus(null);
+      setValidationMessage(null);
+      setValidationGuide(null);
+      setValidationLoading(false);
       return;
     }
 
@@ -223,6 +238,57 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     tokenOk,
   ]);
 
+  useEffect(() => {
+    const shouldValidate =
+      open && selectedRepo && framework && !frameworkLoading && tokenOk !== false && !isLoading;
+    if (!shouldValidate) {
+      setValidationStatus(null);
+      setValidationMessage(null);
+      setValidationGuide(null);
+      setValidationLoading(false);
+      return;
+    }
+
+    const repo = repositories.find((item) => item.fullName === selectedRepo);
+    if (!repo) return;
+
+    setValidationLoading(true);
+    setValidationStatus(null);
+    setValidationMessage(null);
+    setValidationGuide(null);
+
+    void (async () => {
+      try {
+        const result = await validateContentCollections({
+          repoOwner: repo.owner,
+          repoName: repo.name,
+          framework,
+        });
+        setValidationStatus(result?.status ?? null);
+        setValidationMessage(result?.message ?? null);
+        setValidationGuide(result?.setupGuideUrl ?? null);
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Could not validate content-collections. You can continue anyway.";
+        setValidationStatus("error");
+        setValidationMessage(message);
+      } finally {
+        setValidationLoading(false);
+      }
+    })();
+  }, [
+    open,
+    selectedRepo,
+    framework,
+    frameworkLoading,
+    tokenOk,
+    isLoading,
+    repositories,
+    validateContentCollections,
+  ]);
+
   const handleRetry = () => {
     void fetchRepositories(1, false);
   };
@@ -237,6 +303,10 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     setFramework(null);
     setFrameworkError(null);
     setFrameworkLoading(false);
+    setValidationStatus(null);
+    setValidationMessage(null);
+    setValidationGuide(null);
+    setValidationLoading(false);
   };
 
   const handleSave = async () => {
@@ -467,6 +537,58 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
                     Auto-detection runs from package.json. Adjust manually if the detected framework
                     looks wrong.
                   </p>
+                </>
+              )}
+            </div>
+          )}
+
+          {selectedRepo && framework && (
+            <div className="space-y-2">
+              <Label>Content collections</Label>
+              {validationLoading ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Validating repository content-collections...
+                </div>
+              ) : (
+                <>
+                  {validationStatus === "configured" && (
+                    <div className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+                      ✅ Configured: {validationMessage ?? "Content collections detected."}
+                    </div>
+                  )}
+                  {validationStatus === "missing" && (
+                    <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                      ⚠️ {validationMessage ?? "Content collections not found. You can continue."}
+                      {validationGuide && (
+                        <div className="mt-2">
+                          <a
+                            className="text-amber-900 underline"
+                            href={validationGuide}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Learn how to set up content-collections
+                          </a>
+                        </div>
+                      )}
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        This is advisory only. You can still continue.
+                      </p>
+                    </div>
+                  )}
+                  {validationStatus === "error" && (
+                    <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+                      {validationMessage ??
+                        "Could not validate content-collections. You can continue anyway."}
+                    </div>
+                  )}
+                  {validationStatus === null && (
+                    <p className="text-xs text-muted-foreground">
+                      Validation will run after framework detection. You can save even if validation
+                      is pending.
+                    </p>
+                  )}
                 </>
               )}
             </div>

@@ -9,12 +9,14 @@
  */
 
 import type * as actions_ai_researchSources from "../actions/ai/researchSources.js";
+import type * as actions_github_checkFileExists from "../actions/github/checkFileExists.js";
 import type * as actions_github_detectFramework from "../actions/github/detectFramework.js";
 import type * as actions_github_errors from "../actions/github/errors.js";
 import type * as actions_github_listBranches from "../actions/github/listBranches.js";
 import type * as actions_github_listRepositories from "../actions/github/listRepositories.js";
 import type * as actions_github_token from "../actions/github/token.js";
 import type * as actions_github_tokenStatus from "../actions/github/tokenStatus.js";
+import type * as actions_github_validateContentCollections from "../actions/github/validateContentCollections.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
 import type * as mutations_github from "../mutations/github.js";
@@ -30,12 +32,14 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "actions/ai/researchSources": typeof actions_ai_researchSources;
+  "actions/github/checkFileExists": typeof actions_github_checkFileExists;
   "actions/github/detectFramework": typeof actions_github_detectFramework;
   "actions/github/errors": typeof actions_github_errors;
   "actions/github/listBranches": typeof actions_github_listBranches;
   "actions/github/listRepositories": typeof actions_github_listRepositories;
   "actions/github/token": typeof actions_github_token;
   "actions/github/tokenStatus": typeof actions_github_tokenStatus;
+  "actions/github/validateContentCollections": typeof actions_github_validateContentCollections;
   auth: typeof auth;
   http: typeof http;
   "mutations/github": typeof mutations_github;
