@@ -26,56 +26,55 @@ function DashboardPage() {
   const connection = useQuery(api.queries.github.getConnection);
   const [showRepoModal, setShowRepoModal] = useState(false);
   const { isAuthenticated, isLoading } = useConvexAuth();
-  
+
+  // Handle post-OAuth redirect flow with a slight delay to allow backend token processing
   useEffect(() => {
-    // Check if redirected from GitHub OAuth
+    if (isLoading || !isAuthenticated) return;
+
     const params = new URLSearchParams(window.location.search);
     const githubConnected = params.get("github-connected");
     const oauthError = params.get("error");
-    
-    // Handle OAuth cancellation (AC-6)
+
+    // Handle OAuth cancellation
     if (oauthError === "access_denied") {
       window.history.replaceState({}, "", "/dashboard");
       toast.error("GitHub authorization was cancelled.");
       return;
     }
-    
-    // Handle successful OAuth (AC-3, AC-4)
+
     if (githubConnected === "true") {
       // Clear URL parameter
       window.history.replaceState({}, "", "/dashboard");
-      
-      // Create connection record (OAuth token is managed by Better Auth component)
-      void (async () => {
-        try {
-          const result = await saveConnection({});
-          
-          if (result.isNew) {
-            toast.success("GitHub connected successfully! Now select a repository.");
-            setShowRepoModal(true);
-          } else {
-            toast.success("GitHub reconnected successfully!");
+
+      // Delay to let Better Auth finish processing the token
+      const timer = window.setTimeout(() => {
+        void (async () => {
+          try {
+            const result = await saveConnection({});
+            if (result.isNew) {
+              toast.success("GitHub connected successfully! Now select a repository.");
+              setShowRepoModal(true);
+            } else {
+              toast.success("GitHub reconnected successfully!");
+            }
+          } catch (err) {
+            console.error("Failed to save GitHub connection:", err);
+            toast.error("Failed to save connection. Please try again.");
           }
-        } catch (err) {
-          console.error("Failed to save GitHub connection:", err);
-          toast.error("Failed to save connection. Please try again.");
-        }
-      })();
+        })();
+      }, 500);
+
+      return () => {
+        window.clearTimeout(timer);
+      };
     }
-  }, [saveConnection]);
+  }, [isAuthenticated, isLoading, saveConnection]);
 
   useEffect(() => {
-    // Wait for Convex auth to be fully established
-    if (isLoading || !isAuthenticated || connection === undefined) {
-      return;
-    }
+    // Handle existing but incomplete connections (no repo set yet)
+    if (isLoading || !isAuthenticated || connection === undefined) return;
 
-    if (connection === null) {
-      setShowRepoModal(false);
-      return;
-    }
-
-    if (!connection.repoOwner || connection.repoOwner === "") {
+    if (connection && (!connection.repoOwner || connection.repoOwner === "")) {
       setShowRepoModal(true);
     } else {
       setShowRepoModal(false);
