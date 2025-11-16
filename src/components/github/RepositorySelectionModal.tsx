@@ -55,7 +55,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     (api as any)["actions/github/validateContentCollections"].validateContentCollections,
   );
   const checkToken = useAction((api as any)["actions/github/tokenStatus"].tokenStatus);
-  const updateConnection = useMutation(api.mutations.github.updateConnection);
+  const updateConnection = useMutation(api.mutations.github.updateConnection as any);
   const { isAuthenticated, isLoading } = useConvexAuth();
 
   const [repositories, setRepositories] = useState<RepositorySummary[]>([]);
@@ -79,6 +79,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [validationGuide, setValidationGuide] = useState<string | null>(null);
   const [validationLoading, setValidationLoading] = useState(false);
+  const [validationErrorHint, setValidationErrorHint] = useState<string | null>(null);
 
   const filteredRepos = useMemo(() => {
     if (!searchQuery) return repositories;
@@ -143,6 +144,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     setValidationMessage(null);
     setValidationGuide(null);
     setValidationLoading(false);
+    setValidationErrorHint(null);
     void (async () => {
       try {
         const status = await checkToken({});
@@ -206,6 +208,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
       setValidationMessage(null);
       setValidationGuide(null);
       setValidationLoading(false);
+      setValidationErrorHint(null);
       return;
     }
 
@@ -256,6 +259,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
     setValidationStatus(null);
     setValidationMessage(null);
     setValidationGuide(null);
+    setValidationErrorHint(null);
 
     void (async () => {
       try {
@@ -267,6 +271,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         setValidationStatus(result?.status ?? null);
         setValidationMessage(result?.message ?? null);
         setValidationGuide(result?.setupGuideUrl ?? null);
+        setValidationErrorHint(null);
       } catch (err) {
         const message =
           err instanceof Error
@@ -274,6 +279,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
             : "Could not validate content-collections. You can continue anyway.";
         setValidationStatus("error");
         setValidationMessage(message);
+        setValidationErrorHint("Validation is advisory only. You can still continue.");
       } finally {
         setValidationLoading(false);
       }
@@ -335,6 +341,8 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         repoName: repo.name,
         branch,
         framework,
+        contentCollectionsStatus: validationStatus === "configured" ? "configured" : validationStatus === "missing" ? "missing" : null,
+        contentCollectionsMessage: validationMessage ?? undefined,
       });
 
       toast.success(`Repository connected: ${repo.fullName}`);
@@ -420,15 +428,15 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
             ) : (
               <>
                 <Select value={selectedRepo ?? ""} onValueChange={handleRepoChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a repository..." />
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a repository..." className="truncate" />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
                     {filteredRepos.map((repo) => (
                       <SelectItem key={repo.fullName} value={repo.fullName}>
-                        <div className="flex flex-col text-left">
-                          <span className="font-medium">{repo.fullName}</span>
-                          <span className="text-xs text-muted-foreground line-clamp-1">
+                        <div className="flex flex-col text-left space-y-0.5">
+                          <span className="font-medium break-words">{repo.fullName}</span>
+                          <span className="text-xs text-muted-foreground line-clamp-1 break-words">
                             {repo.description || "No description"}
                           </span>
                           <span className="text-xs text-muted-foreground">
@@ -581,6 +589,9 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
                     <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
                       {validationMessage ??
                         "Could not validate content-collections. You can continue anyway."}
+                      {validationErrorHint && (
+                        <p className="mt-1 text-xs text-muted-foreground">{validationErrorHint}</p>
+                      )}
                     </div>
                   )}
                   {validationStatus === null && (

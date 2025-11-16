@@ -48,6 +48,10 @@ export const updateConnection = authMutation({
       v.literal("tanstack-start"),
       v.null(),
     ),
+    contentCollectionsStatus: v.optional(
+      v.union(v.literal("configured"), v.literal("missing")),
+    ),
+    contentCollectionsMessage: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await authComponent.getAuthUser(ctx);
@@ -67,9 +71,32 @@ export const updateConnection = authMutation({
       repoName: args.repoName,
       branch: args.branch,
       framework: args.framework,
+      contentCollectionsStatus: args.contentCollectionsStatus,
+      contentCollectionsMessage: args.contentCollectionsMessage,
       connectedAt: Math.floor(Date.now() / 1000),
     });
 
     return { success: true };
+  },
+});
+
+export const disconnect = authMutation({
+  args: {},
+  handler: async (ctx) => {
+    const user = await authComponent.getAuthUser(ctx);
+    if (!user) throw new Error("Unauthorized");
+
+    const connection = await ctx.db
+      .query("githubConnections")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .first();
+
+    if (!connection) {
+      return { success: true, message: "No connection found" };
+    }
+
+    await ctx.db.delete(connection._id);
+    console.log(`User ${user._id} disconnected GitHub at ${Date.now()}`);
+    return { success: true, message: "Disconnected successfully" };
   },
 });

@@ -8,6 +8,8 @@ import { toast } from "sonner";
 
 import { GitHubConnectButton } from "~/components/github/GitHubConnectButton";
 import { RepositorySelectionModal } from "~/components/github/RepositorySelectionModal";
+import { GitHubConnectionStatus } from "~/components/github/GitHubConnectionStatus";
+import { DisconnectDialog } from "~/components/github/DisconnectDialog";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 
@@ -25,6 +27,7 @@ function DashboardPage() {
   const saveConnection = useMutation(api.mutations.github.saveConnection);
   const connection = useQuery(api.queries.github.getConnection);
   const [showRepoModal, setShowRepoModal] = useState(false);
+  const [showDisconnect, setShowDisconnect] = useState(false);
   const { isAuthenticated, isLoading } = useConvexAuth();
 
   // Handle post-OAuth redirect flow with a slight delay to allow backend token processing
@@ -102,8 +105,8 @@ function DashboardPage() {
           </Link>
         </div>
         
-        {/* GitHub Integration Card (Epic 3 - Story 3.1) */}
-        <div className="mb-8">
+        {/* GitHub Integration Card + Status */}
+        <div className="mb-8 grid gap-4 lg:grid-cols-2">
           <Card className="border-blue-200 bg-blue-50">
             <CardHeader>
               <CardTitle className="flex items-center text-blue-900">
@@ -114,10 +117,23 @@ function DashboardPage() {
                 Connect your GitHub account to publish blogs directly to your repository.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <GitHubConnectButton />
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => setShowRepoModal(true)}>
+                  Change Repository
+                </Button>
+                <Button variant="destructive" size="sm" onClick={() => setShowDisconnect(true)}>
+                  Disconnect
+                </Button>
+              </div>
             </CardContent>
           </Card>
+
+          <GitHubConnectionStatus
+            onChangeRepo={() => setShowRepoModal(true)}
+            onDisconnect={() => setShowDisconnect(true)}
+          />
         </div>
 
         {/* Quick Actions */}
@@ -191,6 +207,13 @@ function DashboardPage() {
         </Card>
       </div>
 
+      <DisconnectDialog
+        open={showDisconnect}
+        onClose={() => setShowDisconnect(false)}
+        onDisconnected={() => {
+          setShowRepoModal(false);
+        }}
+      />
       <RepositorySelectionModal
         open={showRepoModal}
         onComplete={() => setShowRepoModal(false)}

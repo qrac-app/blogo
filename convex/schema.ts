@@ -20,6 +20,10 @@ export default defineSchema({
       v.literal("tanstack-start"),
       v.null()
     ),
+    contentCollectionsStatus: v.optional(
+      v.union(v.literal("configured"), v.literal("missing")),
+    ),
+    contentCollectionsMessage: v.optional(v.string()),
     connectedAt: v.number(), // Unix timestamp (seconds)
   }).index("by_userId", ["userId"]),
 
