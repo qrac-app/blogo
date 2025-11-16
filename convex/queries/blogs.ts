@@ -1,4 +1,5 @@
 import { query } from "../_generated/server";
+import { v } from "convex/values";
 import { authComponent } from "../auth";
 
 export const listDrafts = query({
@@ -26,3 +27,11 @@ export const listDrafts = query({
   },
 });
 
+export const getBlog = query({
+  args: {
+    blogId: v.id("blogs"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.blogId);
+  },
+});

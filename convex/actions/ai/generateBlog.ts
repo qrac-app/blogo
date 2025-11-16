@@ -16,11 +16,16 @@ export const generateBlog = action({
     userId: v.string(),
   },
   handler: async (ctx, args): Promise<void> => {
-    const ctxAny = ctx as any;
-    const db = ctxAny.db;
 
     try {
-      const blog = await db.get(args.blogId);
+      const blog = await ctx.runQuery(
+        internalApi.queries.blogs.getBlog,
+        { blogId: args.blogId },
+      );
+
+      if (!blog) {
+        throw new Error("Blog not found");
+      }
 
       if (!blog) {
         throw new Error("Blog not found");
@@ -97,24 +102,25 @@ export const generateBlog = action({
 
       const now = Date.now();
 
-      await db.patch(args.blogId, {
-        title,
-        slug: blog.slug,
-        content,
-        frontmatter: {
+      await ctx.runMutation(
+        internalApi.mutations.blogs.updateGeneratedBlog,
+        {
+          blogId: args.blogId,
           title,
-          description,
-          date: new Date(now).toISOString(),
-          tags,
-          image: heroImageUrl,
+          content,
+          frontmatter: {
+            title,
+            description,
+            date: new Date(now).toISOString(),
+            tags,
+            image: heroImageUrl,
+            seoScore,
+          },
           seoScore,
+          sources: simplifiedSources,
+          heroImageUrl,
         },
-        status: "draft",
-        seoScore,
-        sources: simplifiedSources,
-        heroImageUrl,
-        updatedAt: now,
-      });
+      );
     } catch (error: any) {
       console.error("Blog generation failed:", {
         blogId: args.blogId,
@@ -123,11 +129,10 @@ export const generateBlog = action({
         stack: error?.stack,
       });
 
-      await db.patch(args.blogId, {
-        status: "failed",
+      await ctx.runMutation(internalApi.mutations.blogs.markBlogFailed, {
+        blogId: args.blogId,
         errorMessage:
           error instanceof Error ? error.message : String(error),
-        updatedAt: Date.now(),
       });
 
       throw error;

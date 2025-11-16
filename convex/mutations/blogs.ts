@@ -71,3 +71,59 @@ export const setHeroImageUrl = mutation({
   },
 });
 
+export const updateGeneratedBlog = mutation({
+  args: {
+    blogId: v.id("blogs"),
+    title: v.string(),
+    content: v.string(),
+    frontmatter: v.object({
+      title: v.string(),
+      description: v.string(),
+      date: v.string(),
+      tags: v.array(v.string()),
+      image: v.string(),
+      seoScore: v.number(),
+    }),
+    seoScore: v.number(),
+    sources: v.array(
+      v.object({
+        url: v.string(),
+        title: v.string(),
+        snippet: v.string(),
+      }),
+    ),
+    heroImageUrl: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const blog = await ctx.db.get(args.blogId);
+
+    if (!blog) {
+      throw new Error("Blog not found");
+    }
+
+    await ctx.db.patch(args.blogId, {
+      title: args.title,
+      content: args.content,
+      frontmatter: args.frontmatter,
+      status: "draft",
+      seoScore: args.seoScore,
+      sources: args.sources,
+      heroImageUrl: args.heroImageUrl,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+export const markBlogFailed = mutation({
+  args: {
+    blogId: v.id("blogs"),
+    errorMessage: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.blogId, {
+      status: "failed",
+      errorMessage: args.errorMessage,
+      updatedAt: Date.now(),
+    });
+  },
+});
