@@ -14,6 +14,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
+import { Route as DashboardGenerateRouteImport } from './routes/dashboard/generate'
+import { Route as DashboardDraftsRouteImport } from './routes/dashboard/drafts'
 import { Route as DashboardSettingsDeleteAccountRouteImport } from './routes/dashboard/settings/delete-account'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -42,6 +44,16 @@ const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
   path: '/dashboard/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardGenerateRoute = DashboardGenerateRouteImport.update({
+  id: '/dashboard/generate',
+  path: '/dashboard/generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardDraftsRoute = DashboardDraftsRouteImport.update({
+  id: '/dashboard/drafts',
+  path: '/dashboard/drafts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardSettingsDeleteAccountRoute =
   DashboardSettingsDeleteAccountRouteImport.update({
     id: '/delete-account',
@@ -58,6 +70,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/dashboard/drafts': typeof DashboardDraftsRoute
+  '/dashboard/generate': typeof DashboardGenerateRoute
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -67,6 +81,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/dashboard/drafts': typeof DashboardDraftsRoute
+  '/dashboard/generate': typeof DashboardGenerateRoute
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -77,6 +93,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/dashboard/drafts': typeof DashboardDraftsRoute
+  '/dashboard/generate': typeof DashboardGenerateRoute
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -88,6 +106,8 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
+    | '/dashboard/drafts'
+    | '/dashboard/generate'
     | '/dashboard/settings'
     | '/dashboard'
     | '/api/auth/$'
@@ -97,6 +117,8 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
+    | '/dashboard/drafts'
+    | '/dashboard/generate'
     | '/dashboard/settings'
     | '/dashboard'
     | '/api/auth/$'
@@ -106,6 +128,8 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
+    | '/dashboard/drafts'
+    | '/dashboard/generate'
     | '/dashboard/settings'
     | '/dashboard/'
     | '/api/auth/$'
@@ -116,6 +140,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
+  DashboardDraftsRoute: typeof DashboardDraftsRoute
+  DashboardGenerateRoute: typeof DashboardGenerateRoute
   DashboardSettingsRoute: typeof DashboardSettingsRouteWithChildren
   DashboardIndexRoute: typeof DashboardIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -158,6 +184,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/generate': {
+      id: '/dashboard/generate'
+      path: '/dashboard/generate'
+      fullPath: '/dashboard/generate'
+      preLoaderRoute: typeof DashboardGenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/drafts': {
+      id: '/dashboard/drafts'
+      path: '/dashboard/drafts'
+      fullPath: '/dashboard/drafts'
+      preLoaderRoute: typeof DashboardDraftsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/settings/delete-account': {
       id: '/dashboard/settings/delete-account'
       path: '/delete-account'
@@ -190,6 +230,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
+  DashboardDraftsRoute: DashboardDraftsRoute,
+  DashboardGenerateRoute: DashboardGenerateRoute,
   DashboardSettingsRoute: DashboardSettingsRouteWithChildren,
   DashboardIndexRoute: DashboardIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

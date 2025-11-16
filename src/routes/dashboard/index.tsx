@@ -147,9 +147,11 @@ function DashboardPage() {
               <CardDescription>Create AI-powered blog posts</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button className="w-full" disabled>
-                Coming in Epic 4
-              </Button>
+              <Link to="/dashboard/generate">
+                <Button className="w-full">
+                  Open Generator
+                </Button>
+              </Link>
             </CardContent>
           </Card>
 

@@ -57,6 +57,7 @@ export default defineSchema({
       })
     ),
     heroImageUrl: v.optional(v.string()),
+    errorMessage: v.optional(v.string()),
     scheduledFor: v.optional(v.number()), // Unix timestamp
     publishedAt: v.optional(v.number()), // Unix timestamp
     createdAt: v.number(), // Unix timestamp
