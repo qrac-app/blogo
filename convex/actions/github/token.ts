@@ -48,6 +48,7 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
 
   console.log("fetchGitHubAccessToken: github account found", {
     accountId: githubAccount.accountId,
+    id: (githubAccount as any).id,
     providerId: githubAccount.providerId,
     scopes: (githubAccount as any).scopes,
     accountUserId: (githubAccount as any).userId,
@@ -55,7 +56,8 @@ export async function fetchGitHubAccessToken(ctx: ActionCtx): Promise<string> {
   });
 
   const accountUserId = (githubAccount as any).userId ?? userId;
-  const accountIdForToken = (githubAccount as any)._id ?? githubAccount.accountId;
+  const accountIdForToken =
+    (githubAccount as any).id ?? (githubAccount as any)._id ?? githubAccount.accountId;
 
   const tokenResponse = await auth.api.getAccessToken({
     headers,
