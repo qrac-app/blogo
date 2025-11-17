@@ -273,12 +273,9 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         setValidationGuide(result?.setupGuideUrl ?? null);
         setValidationErrorHint(null);
       } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Could not validate content-collections. You can continue anyway.";
+        // Hide technical Convex errors from user
         setValidationStatus("error");
-        setValidationMessage(message);
+        setValidationMessage("Could not validate content-collections setup. This is optional and you can continue anyway.");
         setValidationErrorHint("Validation is advisory only. You can still continue.");
       } finally {
         setValidationLoading(false);
@@ -364,11 +361,11 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
 
   return (
     <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl bg-white shadow-lg">
         <DialogHeader>
-          <DialogTitle>Select GitHub Repository</DialogTitle>
-          <DialogDescription>
-            Choose which repository blogo should use for publishing your blogs.
+          <DialogTitle className="text-gray-900">Select GitHub Repository</DialogTitle>
+          <DialogDescription className="text-gray-600">
+            Choose which repository bloggarden should use for publishing your blogs.
           </DialogDescription>
         </DialogHeader>
 
@@ -386,7 +383,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
           )}
 
           <div className="space-y-2">
-            <Label>Search Repositories</Label>
+            <Label className="text-gray-900 font-semibold">Search Repositories</Label>
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
@@ -411,7 +408,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
           )}
 
           <div className="space-y-2">
-            <Label>Repository</Label>
+            <Label className="text-gray-900 font-semibold">Repository</Label>
             {loadingRepos ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -428,19 +425,19 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
             ) : (
               <>
                 <Select value={selectedRepo ?? ""} onValueChange={handleRepoChange}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a repository..." className="truncate" />
+                  <SelectTrigger className="w-full border-gray-300 focus:border-green-600 focus:ring-green-600">
+                    <SelectValue placeholder="Select a repository..." className="truncate text-gray-900" />
                   </SelectTrigger>
-                  <SelectContent className="max-h-72">
+                  <SelectContent className="max-h-72 bg-white border-gray-200">
                     {filteredRepos.map((repo) => (
                       <SelectItem key={repo.fullName} value={repo.fullName}>
-                        <div className="flex flex-col text-left space-y-0.5">
-                          <span className="font-medium break-words">{repo.fullName}</span>
-                          <span className="text-xs text-muted-foreground line-clamp-1 break-words">
+                        <div className="flex flex-col text-left space-y-0.5 max-w-xs">
+                          <span className="font-semibold text-gray-900 truncate">{repo.fullName}</span>
+                          <span className="text-xs text-gray-600 line-clamp-1">
                             {repo.description || "No description"}
                           </span>
-                          <span className="text-xs text-muted-foreground">
-                            Updated {formatDistanceToNow(new Date(repo.updatedAt))} ago - {repo.visibility}
+                          <span className="text-xs text-gray-500">
+                            Updated {formatDistanceToNow(new Date(repo.updatedAt))} ago • {repo.visibility}
                           </span>
                         </div>
                       </SelectItem>
@@ -473,7 +470,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
 
           {selectedRepo && (
             <div className="space-y-2">
-              <Label>Branch</Label>
+              <Label className="text-gray-900 font-semibold">Branch</Label>
               {loadingBranches ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -508,7 +505,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
 
           {selectedRepo && (
             <div className="space-y-2">
-              <Label>Framework</Label>
+              <Label className="text-gray-900 font-semibold">Framework</Label>
               {frameworkLoading ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -552,7 +549,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
 
           {selectedRepo && framework && (
             <div className="space-y-2">
-              <Label>Content collections</Label>
+              <Label className="text-gray-900 font-semibold">Content Collections</Label>
               {validationLoading ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -586,11 +583,11 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
                     </div>
                   )}
                   {validationStatus === "error" && (
-                    <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                      {validationMessage ??
-                        "Could not validate content-collections. You can continue anyway."}
+                    <div className="rounded-md border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800">
+                      ⚠️ {validationMessage ??
+                        "Could not validate content-collections setup."}
                       {validationErrorHint && (
-                        <p className="mt-1 text-xs text-muted-foreground">{validationErrorHint}</p>
+                        <p className="mt-1 text-xs text-orange-700">{validationErrorHint}</p>
                       )}
                     </div>
                   )}
@@ -610,13 +607,14 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
           <Button
             onClick={handleSave}
             disabled={!selectedRepo || saving || loadingBranches || frameworkLoading}
+            className="bg-green-600 hover:bg-green-700 text-white"
           >
             {saving ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving selection...
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving...
               </>
             ) : (
-              "Save Selection"
+              "Save Repository"
             )}
           </Button>
         </DialogFooter>

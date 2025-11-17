@@ -54,8 +54,8 @@ function BlogEditorPage() {
   const saveContent = useMutation(apiAny.mutations.blogs.updateContent);
   const setHeroImageUrl = useMutation(apiAny.mutations.blogs.setHeroImageUrl);
   const uploadImageAction = useMutation(apiAny.actions.uploads.uploadImageAction);
-  const generateAiHero = useMutation(apiAny.actions.ai.generateHeroImageAi);
-  const generateFreeHero = useMutation(apiAny.actions.ai.regenerateUnsplashHero);
+  const generateAiHero = useMutation(apiAny["actions/ai/generateHeroImageAi"].generateHeroImageAi);
+  const generateFreeHero = useMutation(apiAny["actions/ai/regenerateUnsplashHero"].regenerateUnsplashHero);
   const { userId: authUserId } = useConvexAuth() as any;
   const [viewMode, setViewMode] = useState<ViewMode>("edit");
   const [htmlPreview, setHtmlPreview] = useState<string>("");

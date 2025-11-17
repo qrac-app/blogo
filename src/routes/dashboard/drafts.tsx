@@ -36,12 +36,13 @@ export const Route = createFileRoute("/dashboard/drafts")({
 function DraftsPage() {
   const drafts = useQuery(apiAny.queries.blogs.listDrafts);
   const retryGeneration = useMutation(apiAny.mutations.ai.retryGeneration);
-  const generateAiHero = useMutation(apiAny.actions.ai.generateHeroImageAi);
-  const generateFreeHero = useMutation(apiAny.actions.ai.regenerateUnsplashHero);
+  const generateAiHero = useMutation(apiAny["actions/ai/generateHeroImageAi"].generateHeroImageAi);
+  const generateFreeHero = useMutation(apiAny["actions/ai/regenerateUnsplashHero"].regenerateUnsplashHero);
   const { userId } = useConvexAuth() as any;
   const [expandedBlog, setExpandedBlog] = useState<string | null>(null);
   const [heroPromptDialogOpen, setHeroPromptDialogOpen] = useState<string | null>(null);
   const [heroPrompt, setHeroPrompt] = useState<string>("");
+  const [isGeneratingAiHero, setIsGeneratingAiHero] = useState(false);
 
   const handleRetry = async (blogId: string) => {
     try {
@@ -72,8 +73,6 @@ function DraftsPage() {
       </div>
     );
   }
-
-  const [isGeneratingAiHero, setIsGeneratingAiHero] = useState(false);
 
   return (
     <>
