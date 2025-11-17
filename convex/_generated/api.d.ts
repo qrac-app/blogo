@@ -30,6 +30,7 @@ import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as lib_blogFiltering from "../lib/blogFiltering.js";
+import type * as lib_configHelpers from "../lib/configHelpers.js";
 import type * as lib_fallbackImages from "../lib/fallbackImages.js";
 import type * as lib_publish from "../lib/publish.js";
 import type * as lib_r2 from "../lib/r2.js";
@@ -73,6 +74,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   http: typeof http;
   "lib/blogFiltering": typeof lib_blogFiltering;
+  "lib/configHelpers": typeof lib_configHelpers;
   "lib/fallbackImages": typeof lib_fallbackImages;
   "lib/publish": typeof lib_publish;
   "lib/r2": typeof lib_r2;

@@ -8,24 +8,12 @@ import { action } from "../../_generated/server";
 import { api } from "../../_generated/api";
 import { authComponent } from "../../auth";
 import type { PublishFrontmatter } from "../../lib/publish";
-import { buildLiveUrl, buildMdxContent, prependLog, resolveUniquePath, toKebabSlug } from "../../lib/publish";
+import { buildLiveUrl, buildMdxContent, getContentDirectory, prependLog, resolveUniquePath, toKebabSlug } from "../../lib/publish";
 import { fetchGitHubAccessToken } from "./token";
 import { mapGitHubError } from "./errors";
 
 type ProgressPhase = "commit" | "build" | "deploy" | "live" | "failed";
 
-async function validateLiveUrl(url: string): Promise<boolean> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch(url, { method: "HEAD", redirect: "follow", signal: controller.signal });
-    return res.ok;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
 
 async function recordFailure(ctx: ActionCtx, params: {
   blogId: string;
@@ -233,23 +221,30 @@ export const commitBlog = action({
       seoScore: blog.frontmatter?.seoScore ?? blog.seoScore ?? 0,
     };
 
+    // Get framework-specific content directory
+    const contentDir = getContentDirectory(connection.framework);
     let slug = baseSlug;
-    let path = `content/blog/${baseSlug}.mdx`;
+    let path = `${contentDir}/${baseSlug}.mdx`;
     try {
-      const resolved = await resolveUniquePath(baseSlug, async (targetPath) => {
-        try {
-          await octokit.repos.getContent({
-            owner: connection.repoOwner,
-            repo: connection.repoName,
-            path: targetPath,
-            ref: branch,
-          });
-          return true;
-        } catch (error: any) {
-          if (error?.status === 404) return false;
-          throw mapGitHubError(error);
-        }
-      });
+      const resolved = await resolveUniquePath(
+        baseSlug,
+        async (checkSlug) => {
+          const fullPath = `${contentDir}/${checkSlug}.mdx`;
+          try {
+            await octokit.repos.getContent({
+              owner: connection.repoOwner,
+              repo: connection.repoName,
+              path: fullPath,
+              ref: branch,
+            });
+            return true;
+          } catch (error: any) {
+            if (error?.status === 404) return false;
+            throw mapGitHubError(error);
+          }
+        },
+        contentDir,
+      );
       slug = resolved.slug;
       path = resolved.path;
     } catch (error) {
@@ -288,8 +283,8 @@ export const commitBlog = action({
       estimatedTimeRemaining: 70,
     });
 
-    const liveDomain = connection.customDomain || process.env.SITE_URL || process.env.VITE_CONVEX_SITE_URL;
-    const liveUrl = buildLiveUrl(liveDomain, slug);
+    // Use custom domain if set, otherwise live URL is undefined (user's site will handle deployment)
+    const liveUrl = connection.customDomain ? buildLiveUrl(connection.customDomain, slug) : undefined;
 
     const mdxContent = buildMdxContent(frontmatter, blog.content || "");
     const contentBase64 = Buffer.from(mdxContent, "utf-8").toString("base64");
@@ -341,8 +336,8 @@ export const commitBlog = action({
       userId,
       phase: "build",
       percentage: 50,
-      statusText: "Build triggered",
-      logMessage: `Commit created: ${commitSha ?? "unknown SHA"}`,
+      statusText: "Repository updated",
+      logMessage: `Commit SHA: ${commitSha ?? "unknown"}`,
       commitSha,
       estimatedTimeRemaining: 45,
     });
@@ -352,8 +347,8 @@ export const commitBlog = action({
       userId,
       phase: "deploy",
       percentage: 80,
-      statusText: "Deploying to production",
-      logMessage: "Deploying site (tracking build webhook)",
+      statusText: "Site deploying",
+      logMessage: "Your site is building and deploying. This typically takes 1-5 minutes.",
       commitSha,
       estimatedTimeRemaining: 20,
     });
@@ -366,23 +361,13 @@ export const commitBlog = action({
       liveUrl,
     });
 
-    let reachable: boolean | undefined;
-    if (liveUrl) {
-      reachable = await validateLiveUrl(liveUrl);
-    }
-
     const successMessage = liveUrl
-      ? reachable === false
-        ? `Published, but ${liveUrl} is not reachable yet`
-        : `Published at ${liveUrl}`
-      : "Published (live URL unavailable)";
+      ? `Blog published to repository and will be available at ${liveUrl}`
+      : "Blog published to repository. Configure a custom domain in settings to see live URL.";
 
-    const logMessage =
-      liveUrl && reachable === false
-        ? `Live URL unreachable yet: ${liveUrl}`
-        : liveUrl
-          ? `Live at ${liveUrl}`
-          : "Live URL not set";
+    const logMessage = liveUrl
+      ? `Blog will be live at ${liveUrl} once your site deploys`
+      : "Committed to repository successfully. Your site will build and deploy automatically.";
 
     await upsertProgress(ctx, {
       blogId: args.blogId,
@@ -394,7 +379,6 @@ export const commitBlog = action({
       commitSha,
       liveUrl,
       estimatedTimeRemaining: 0,
-      errorMessage: reachable === false ? "Live URL not reachable yet" : undefined,
     });
 
     return { status: "published" as const, path, slug, commitSha };

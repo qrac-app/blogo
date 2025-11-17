@@ -16,8 +16,7 @@ export default defineSchema({
     customDomain: v.optional(v.string()), // User-specified live domain
     framework: v.union(
       v.literal("nextjs"),
-      v.literal("astro"),
-      v.literal("nuxt"),
+      v.literal("vite"),
       v.literal("tanstack-start"),
       v.null()
     ),

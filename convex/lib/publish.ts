@@ -39,6 +39,16 @@ export function buildLiveUrl(domain: string | undefined, slug: string): string |
   return `${normalized}/blog/${safeSlug}`;
 }
 
+export type SupportedFramework = "nextjs" | "vite" | "tanstack-start";
+
+export function getContentDirectory(framework?: string | null): string {
+  if (framework === "nextjs" || framework === "vite" || framework === "tanstack-start") {
+    return "src/posts";
+  }
+  // Default to src/posts for unknown frameworks
+  return "src/posts";
+}
+
 function escapeQuotes(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').trim();
 }
@@ -77,17 +87,17 @@ export function buildMdxContent(frontmatter: PublishFrontmatter, body: string): 
 export async function resolveUniquePath(
   baseSlug: string,
   checkExists: (path: string) => Promise<boolean>,
+  contentDir: string = "src/posts",
 ): Promise<{ slug: string; path: string; suffix: number }> {
   let slug = baseSlug;
   let suffix = 1;
-  // Always include leading path segment per AC
   // Path uses forward slashes for GitHub content API
-  let path = `content/blog/${slug}.mdx`;
+  let path = `${contentDir}/${slug}.mdx`;
 
-  while (await checkExists(path)) {
+  while (await checkExists(slug)) {
     suffix += 1;
     slug = `${baseSlug}-${suffix}`;
-    path = `content/blog/${slug}.mdx`;
+    path = `${contentDir}/${slug}.mdx`;
   }
 
   return { slug, path, suffix };

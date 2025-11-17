@@ -3,15 +3,17 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { Calendar, Github, PenSquare, Settings } from "lucide-react";
+import { Calendar, Settings, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
-import { GitHubConnectButton } from "~/components/github/GitHubConnectButton";
 import { RepositorySelectionModal } from "~/components/github/RepositorySelectionModal";
 import { GitHubConnectionStatus } from "~/components/github/GitHubConnectionStatus";
 import { DisconnectDialog } from "~/components/github/DisconnectDialog";
+import { DashboardSidebar } from "~/components/dashboard/DashboardSidebar";
+import { BlogTable } from "~/components/dashboard/BlogTable";
+import { EditorPanel } from "~/components/dashboard/EditorPanel";
 import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 
 export const Route = createFileRoute("/dashboard/")({
   beforeLoad: ({ context }) => {
@@ -85,149 +87,97 @@ function DashboardPage() {
   }, [connection, isAuthenticated, isLoading]);
   
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">
-              Welcome to bloggarden 🌱
-            </h1>
-            <p className="mt-2 text-gray-600">
-              Your AI-powered blog generation platform
-            </p>
-          </div>
-          <Link to="/dashboard/settings">
-            <Button variant="outline">
-              <Settings className="mr-2 h-4 w-4" />
-              Settings
-            </Button>
-          </Link>
-        </div>
-        
-        {/* GitHub Integration Card + Status */}
-        <div className="mb-8 grid gap-4 lg:grid-cols-2">
-          <Card className="border-blue-200 bg-blue-50">
-            <CardHeader>
-              <CardTitle className="flex items-center text-blue-900">
-                <Github className="mr-2 h-5 w-5" />
-                GitHub Integration
-              </CardTitle>
-              <CardDescription className="text-blue-700">
-                Connect your GitHub account to publish blogs directly to your repository.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <GitHubConnectButton />
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={() => setShowRepoModal(true)}>
-                  Change Repository
-                </Button>
-                <Button variant="destructive" size="sm" onClick={() => setShowDisconnect(true)}>
-                  Disconnect
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <GitHubConnectionStatus
-            onChangeRepo={() => setShowRepoModal(true)}
-            onDisconnect={() => setShowDisconnect(true)}
-          />
-        </div>
-
-        {/* Quick Actions */}
-        <div className="grid gap-6 md:grid-cols-4 mb-8">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <PenSquare className="mr-2 h-5 w-5 text-green-600" />
-                Generate Blog
-              </CardTitle>
-              <CardDescription>Create AI-powered blog posts</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link to="/dashboard/generate">
-                <Button className="w-full">
-                  Open Generator
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Calendar className="mr-2 h-5 w-5 text-blue-600" />
-                Calendar
-              </CardTitle>
-              <CardDescription>Schedule and manage publishing</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link to="/dashboard/calendar">
-                <Button className="w-full" variant="outline">
-                  View Calendar
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Calendar className="mr-2 h-5 w-5 text-green-600" />
-                Blogs List
-              </CardTitle>
-              <CardDescription>Browse and manage generated blogs</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link to="/dashboard/blogs">
-                <Button className="w-full" variant="outline">
-                  View Blogs
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Settings className="mr-2 h-5 w-5 text-green-600" />
-                Settings
-              </CardTitle>
-              <CardDescription>Manage your profile</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link to="/dashboard/settings">
-                <Button className="w-full" variant="outline">
-                  Open Settings
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Status Card */}
-        <Card className="border-green-200 bg-green-50">
-          <CardHeader>
-            <CardTitle className="text-green-900">Account Status</CardTitle>
-            <CardDescription className="text-green-700">
-              Your account is active and ready to use
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2 text-sm text-green-800">
-              <p>✓ Authentication configured</p>
-              <p>✓ Profile settings available</p>
-              <p>✓ Free tier subscription active</p>
-              <p className="text-green-600 mt-4">
-                Blog generation features coming soon in Epic 4!
-              </p>
+    <div className="min-h-screen bg-gradient-to-b from-white to-gray-50">
+      {/* Header */}
+      <div className="border-b bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+              <p className="mt-1 text-sm text-gray-600">Welcome back! Manage your blogs and content here.</p>
             </div>
-          </CardContent>
-        </Card>
+            <Link to="/dashboard/settings">
+              <Button variant="outline" size="sm">
+                <Settings className="mr-2 h-4 w-4" />
+                Settings
+              </Button>
+            </Link>
+          </div>
+        </div>
       </div>
 
+      {/* Main Content */}
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid gap-8 lg:grid-cols-4">
+          {/* Sidebar */}
+          <div className="lg:col-span-1">
+            <DashboardSidebar />
+          </div>
+
+          {/* Main Content Area */}
+          <div className="space-y-8 lg:col-span-3">
+            {/* Quick Action Cards */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card className="border-l-4 border-l-green-600 hover:shadow-md transition">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center text-base">
+                    <Sparkles className="mr-2 h-5 w-5 text-green-600" />
+                    Generate Blog
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="mb-4 text-sm text-gray-600">Create a new AI-powered blog post</p>
+                  <Link to="/dashboard/generate">
+                    <Button className="w-full bg-green-600 hover:bg-green-700">
+                      Start Generating
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+
+              <Card className="border-l-4 border-l-blue-600 hover:shadow-md transition">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center text-base">
+                    <Calendar className="mr-2 h-5 w-5 text-blue-600" />
+                    Calendar
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="mb-4 text-sm text-gray-600">Schedule and manage publishing</p>
+                  <Link to="/dashboard/calendar">
+                    <Button variant="outline" className="w-full">
+                      View Calendar
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* GitHub Status - Compact */}
+            <div className="rounded-lg border border-gray-200 bg-white p-4">
+              <GitHubConnectionStatus
+                onChangeRepo={() => setShowRepoModal(true)}
+                onDisconnect={() => setShowDisconnect(true)}
+              />
+            </div>
+
+            {/* Recent Blogs */}
+            <BlogTable
+              title="Recent Blogs"
+              blogs={[]}
+              emptyLabel="No blogs yet. Start by generating a new blog!"
+            />
+
+            {/* Editor Quick Link */}
+            <EditorPanel
+              title="Edit & Refine"
+              description="Open the TipTap editor to fine-tune your blog content, adjust formatting, and optimize for SEO."
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Modals */}
       <DisconnectDialog
         open={showDisconnect}
         onClose={() => setShowDisconnect(false)}

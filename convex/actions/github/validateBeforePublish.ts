@@ -101,6 +101,7 @@ export const validateBeforePublish = action({
           repoOwner: connection.repoOwner,
           repoName: connection.repoName,
           framework: connection.framework,
+          branch: connection.branch || "main",
         });
         if (cc?.status !== "configured") {
           warnings.push(cc?.message ?? "Content-collections not configured.");

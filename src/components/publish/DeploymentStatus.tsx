@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 
-import { CheckCircle2, Clock3, ExternalLink, RefreshCw, TriangleAlert, XCircle } from "lucide-react";
+import { CheckCircle2, Clock3, ExternalLink, RefreshCw, TriangleAlert } from "lucide-react";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -27,11 +27,11 @@ type Props = {
   onRetry?: () => void;
 };
 
-const phases: Array<{ key: string; label: string; range: string }> = [
-  { key: "commit", label: "Commit", range: "0-30%" },
-  { key: "build", label: "Build", range: "31-60%" },
-  { key: "deploy", label: "Deploy", range: "61-90%" },
-  { key: "live", label: "Live", range: "100%" },
+const phases: Array<{ key: string; label: string; description: string }> = [
+  { key: "commit", label: "Commit", description: "Writing to repository" },
+  { key: "build", label: "Build", description: "Building your site" },
+  { key: "deploy", label: "Deploy", description: "Deploying to production" },
+  { key: "live", label: "Live", description: "Published" },
 ];
 
 export function DeploymentStatus({ progress, blogTitle, onCancel, isCancelling, onRetry }: Props) {
@@ -72,127 +72,166 @@ export function DeploymentStatus({ progress, blogTitle, onCancel, isCancelling, 
   const liveUrl = progress?.liveUrl;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h4 className="text-lg font-semibold">Deployment status</h4>
-          <p className="text-sm text-slate-600">
-            {progress?.statusText || "Preparing publish..."} {blogTitle ? `(${blogTitle})` : ""}
-          </p>
-          {progress?.commitSha && (
-            <p className="text-xs text-slate-500">Commit SHA: {progress.commitSha}</p>
-          )}
+        <div className="space-y-2 flex-1">
+          <h3 className="text-xl font-bold text-slate-900">Publishing Blog</h3>
+          {blogTitle && <p className="text-sm text-slate-600 font-medium">{blogTitle}</p>}
         </div>
-        <Badge variant={statusTone}>{progress?.phase ?? "pending"}</Badge>
+        <Badge variant={statusTone} className="capitalize px-3 py-1">
+          {progress?.phase ?? "pending"}
+        </Badge>
       </div>
 
-      <div className="space-y-2">
-        <div className={`h-3 w-full overflow-hidden rounded-full ${isFailed ? "bg-red-100" : "bg-slate-200"}`}>
+      {/* Progress Bar & Percentage */}
+      <div className="space-y-3">
+        <div className={`h-2 w-full overflow-hidden rounded-full ${isFailed ? "bg-red-100" : "bg-slate-200"}`}>
           <div
-            className={`h-full rounded-full transition-all ${isFailed ? "bg-red-500" : "bg-indigo-500"}`}
+            className={`h-full rounded-full transition-all duration-500 ${isFailed ? "bg-red-500" : "bg-green-500"}`}
             style={{ width: `${Math.min(100, percent)}%` }}
           />
         </div>
-        <div className="flex items-center justify-between text-xs text-slate-600">
-          <span>
-            Step {currentPhaseIndex + 1}/4: {phases[currentPhaseIndex].label} ({phases[currentPhaseIndex].range})
+        <div className="flex items-center justify-between px-1">
+          <span className="text-sm font-medium text-slate-700">
+            {phases[currentPhaseIndex].label}: {phases[currentPhaseIndex].description}
           </span>
-          <span>{Math.min(100, percent)}%</span>
+          <span className="text-sm font-semibold text-slate-900">{Math.min(100, percent)}%</span>
         </div>
         {eta && (
-          <div className="flex items-center gap-1 text-xs text-slate-600">
-            <Clock3 className="h-3 w-3" />
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 px-1">
+            <Clock3 className="h-3.5 w-3.5" />
             <span>{eta}</span>
           </div>
         )}
       </div>
 
+      {/* Phase Timeline */}
+      <div className="grid grid-cols-4 gap-2">
+        {phases.map((p, idx) => {
+          const isCompleted = phases.findIndex((x) => x.key === progress?.phase) > idx;
+          const isCurrent = phases[currentPhaseIndex].key === p.key;
+
+          return (
+            <div
+              key={p.key}
+              className={`p-3 rounded-lg text-center transition-all ${
+                isCompleted
+                  ? "bg-green-50 border border-green-200"
+                  : isCurrent
+                    ? "bg-blue-50 border-2 border-blue-400"
+                    : "bg-slate-100 border border-slate-200"
+              }`}
+            >
+              <div className="text-xs font-semibold text-slate-700">{p.label}</div>
+              <div className="text-xs text-slate-600 mt-1">{p.description}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Live URL Section */}
       {liveUrl && (
-        <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="secondary">
-              <a href={liveUrl} target="_blank" rel="noreferrer">
-                <ExternalLink className="mr-2 h-4 w-4" />
-                View Live
-              </a>
-            </Button>
-            <span className="text-xs text-slate-500 break-all">{liveUrl}</span>
+        <div className="rounded-lg border border-green-200 bg-green-50 p-4 space-y-3">
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold text-green-900">Your Blog URL</h4>
+            <div className="flex items-center gap-2 break-all">
+              <span className="text-sm text-green-800 font-mono bg-white px-2 py-1 rounded border border-green-200 flex-1">
+                {liveUrl}
+              </span>
+              <Button asChild size="sm" variant="default">
+                <a href={liveUrl} target="_blank" rel="noreferrer">
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              </Button>
+            </div>
           </div>
-          <ShareButtons url={liveUrl} title={blogTitle} size="sm" />
-          {progress?.errorMessage && (
-            <p className="text-xs text-amber-600">
-              Warning: {progress.errorMessage}. Site may still be deploying.
-            </p>
+          <div className="pt-2 border-t border-green-200">
+            <ShareButtons url={liveUrl} title={blogTitle} size="sm" />
+          </div>
+        </div>
+      )}
+
+      {/* No Custom Domain Message */}
+      {!liveUrl && progress?.phase === "live" && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-2">
+          <h4 className="text-sm font-semibold text-blue-900">Configure Custom Domain</h4>
+          <p className="text-sm text-blue-800">
+            Add your custom domain in Settings to see the live URL. Your blog is already committed to your repository.
+          </p>
+          <Button asChild size="sm" variant="secondary">
+            <a href="/dashboard/settings">Go to Settings</a>
+          </Button>
+        </div>
+      )}
+
+      {/* Failure State */}
+      {isFailed && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3">
+          <div className="flex items-start gap-3">
+            <TriangleAlert className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <h4 className="text-sm font-semibold text-red-900">Publish Failed</h4>
+              {progress?.errorMessage && (
+                <p className="text-sm text-red-800 mt-1">{progress.errorMessage}</p>
+              )}
+              <p className="text-xs text-red-700 mt-2">
+                Check your GitHub connection and repository permissions. You can retry once issues are resolved.
+              </p>
+            </div>
+          </div>
+          {onRetry && (
+            <div className="flex gap-2 pt-2">
+              <Button size="sm" onClick={onRetry} className="bg-red-600 hover:bg-red-700">
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Retry Publish
+              </Button>
+            </div>
           )}
         </div>
       )}
 
-      {isFailed && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3 space-y-2">
-          <div className="flex items-center gap-2 text-sm text-red-700">
-            <TriangleAlert className="h-4 w-4" />
-            Deployment failed. Review the error and retry when ready.
-          </div>
-          {progress?.errorMessage && <p className="text-xs text-red-700">Error: {progress.errorMessage}</p>}
-          <p className="text-xs text-slate-700">
-            Suggested actions: verify GitHub access, check build logs on the provider, then retry publish.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {onRetry && (
-              <Button size="sm" variant="secondary" onClick={onRetry}>
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Retry publish
-              </Button>
-            )}
-            <Button size="sm" variant="outline" onClick={() => logRef.current?.scrollIntoView({ behavior: "smooth" })}>
-              View error details
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <div className="rounded-md border border-slate-200 bg-white p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-sm font-medium text-slate-800">Live log</span>
-          {progress?.phase === "live" ? (
-            <span className="flex items-center gap-1 text-sm text-green-600">
+      {/* Deployment Log */}
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="text-sm font-semibold text-slate-900">Deployment Log</h4>
+          {progress?.phase === "live" && !isFailed && (
+            <span className="flex items-center gap-1.5 text-sm text-green-600">
               <CheckCircle2 className="h-4 w-4" />
-              Published successfully
+              <span className="font-medium">Success</span>
             </span>
-          ) : progress?.phase === "failed" ? (
-            <span className="flex items-center gap-1 text-sm text-red-600">
-              <XCircle className="h-4 w-4" />
-              Failed {progress.errorMessage ? `– ${progress.errorMessage}` : ""}
-            </span>
-          ) : null}
+          )}
         </div>
-        <div ref={logRef} className="max-h-56 space-y-2 overflow-y-auto pr-1">
+        <div
+          ref={logRef}
+          className="max-h-64 space-y-1.5 overflow-y-auto bg-white rounded border border-slate-200 p-3"
+        >
           {logs.length === 0 ? (
-            <p className="text-xs text-slate-500">Waiting for deployment events...</p>
+            <p className="text-xs text-slate-500 py-8 text-center">Waiting for deployment events...</p>
           ) : (
             logs.map((log, idx) => (
-              <div key={`${log.timestamp}-${idx}`} className="text-xs text-slate-700">
-                <span className="mr-2 text-slate-400">{formatTimestamp(log.timestamp)}</span>
-                {log.message}
+              <div key={`${log.timestamp}-${idx}`} className="flex gap-2 text-xs">
+                <span className="text-slate-400 whitespace-nowrap flex-shrink-0">
+                  {formatTimestamp(log.timestamp)}
+                </span>
+                <span className="text-slate-700 break-all">{log.message}</span>
               </div>
             ))
           )}
         </div>
       </div>
 
-      {progress?.phase !== "live" && (
-        <div className="flex justify-end gap-2">
-          {onRetry && isFailed && (
-            <Button variant="secondary" onClick={onRetry}>
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Retry
-            </Button>
-          )}
-          {progress?.phase !== "failed" && (
-            <Button variant="destructive" onClick={onCancel} disabled={isCancelling}>
-              {isCancelling ? "Cancelling..." : "Cancel workflow"}
-            </Button>
-          )}
+      {/* Action Buttons */}
+      {progress?.phase !== "live" && !isFailed && (
+        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <Button
+            variant="outline"
+            onClick={onCancel}
+            disabled={isCancelling}
+            className="text-slate-600"
+          >
+            {isCancelling ? "Cancelling..." : "Cancel"}
+          </Button>
         </div>
       )}
     </div>

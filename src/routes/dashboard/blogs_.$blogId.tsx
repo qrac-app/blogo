@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Image as ImageIcon, Loader2, Sparkles } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -13,6 +13,7 @@ import Link from "@tiptap/extension-link";
 import { marked } from "marked";
 import TurndownService from "turndown";
 import DOMPurify from "dompurify";
+import { toast } from "sonner";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -53,8 +54,9 @@ function BlogEditorPage() {
   const saveContent = useMutation(apiAny.mutations.blogs.updateContent);
   const setHeroImageUrl = useMutation(apiAny.mutations.blogs.setHeroImageUrl);
   const uploadImageAction = useMutation(apiAny.actions.uploads.uploadImageAction);
-  const regenerateHero = useMutation(apiAny.actions.ai.generateHeroImageAi.generateHeroImageAi);
-  const recordHero = useMutation(apiAny.mutations.blogs.recordHeroRegeneration);
+  const generateAiHero = useMutation(apiAny.actions.ai.generateHeroImageAi);
+  const generateFreeHero = useMutation(apiAny.actions.ai.regenerateUnsplashHero);
+  const { userId: authUserId } = useConvexAuth() as any;
   const [viewMode, setViewMode] = useState<ViewMode>("edit");
   const [htmlPreview, setHtmlPreview] = useState<string>("");
   const [titleDraft, setTitleDraft] = useState<string>("");
@@ -82,8 +84,6 @@ function BlogEditorPage() {
   const calculateSeo = useMutation(apiAny.actions.ai.calculateSeoScore.calculateSeoScore);
   const [heroPromptOpen, setHeroPromptOpen] = useState(false);
   const [heroPrompt, setHeroPrompt] = useState<string>("");
-  const [inlineError, setInlineError] = useState<string | null>(null);
-  const [heroError, setHeroError] = useState<string | null>(null);
 
   async function handleSave(_reason: "manual" | "auto") {
     if (!editor || !blog || saving.current) return;
@@ -291,10 +291,10 @@ function BlogEditorPage() {
         <Dialog open={heroPromptOpen} onOpenChange={setHeroPromptOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Regenerate Hero Image</DialogTitle>
+              <DialogTitle>Generate AI Image</DialogTitle>
             </DialogHeader>
             <div className="space-y-2">
-              <label className="text-sm text-gray-700">Prompt (optional)</label>
+              <label className="text-sm text-gray-700">Custom prompt (optional)</label>
               <Input
                 value={heroPrompt}
                 onChange={(e) => setHeroPrompt(e.target.value)}
@@ -305,24 +305,26 @@ function BlogEditorPage() {
               <Button variant="outline" onClick={() => setHeroPromptOpen(false)}>
                 Cancel
               </Button>
-              {inlineError && <p className="text-xs text-red-600">{inlineError}</p>}
               <Button
                 disabled={regeneratingHero}
                 onClick={async () => {
                   setRegeneratingHero(true);
                   try {
-                    const result = await regenerateHero({
+                    await generateAiHero({
                       blogId,
                       topic: blog.title,
                       title: blog.title,
-                      userId: blog.userId,
+                      userId: authUserId || blog.userId,
                       customPrompt: heroPrompt || undefined,
                     });
-                    if (result?.imageUrl) {
-                      await setHeroImageUrl({ blogId, heroImageUrl: result.imageUrl });
-                      await recordHero({ blogId, type: "ai", imageUrl: result.imageUrl });
-                    }
+                    toast.success("AI image generation started.");
                     setHeroPromptOpen(false);
+                  } catch (error) {
+                    console.error("AI image generation failed", error);
+                    toast.error(
+                      (error as Error).message ||
+                        "Could not generate the AI image.",
+                    );
                   } finally {
                     setRegeneratingHero(false);
                   }
@@ -331,13 +333,12 @@ function BlogEditorPage() {
                 {regeneratingHero ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Regenerating...
+                    Generating...
                   </>
                 ) : (
-                  "Regenerate"
+                  "Generate"
                 )}
               </Button>
-              {heroError && <p className="text-xs text-red-600">{heroError}</p>}
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -457,10 +458,9 @@ function BlogEditorPage() {
                   const file = e.target.files?.[0];
                   if (!file) return;
                   if (file.size > 5 * 1024 * 1024) {
-                    setInlineError("File too large (max 5MB)");
+                    toast.error("File too large (max 5MB)");
                     return;
                   }
-                  setInlineError(null);
                   setUploadingInline(true);
                   setInlineProgress(5);
                   const timer = setInterval(() => {
@@ -533,7 +533,7 @@ function BlogEditorPage() {
                     setHeroProgress(100);
                     await setHeroImageUrl({ blogId, heroImageUrl: url });
                   } catch (err) {
-                    setHeroError("Upload failed, please try again.");
+                    toast.error("Upload failed, please try again.");
                   } finally {
                     setUploadingHero(false);
                     clearInterval(timer);
@@ -561,7 +561,27 @@ function BlogEditorPage() {
               </Button>
 
               <Button
-                variant="secondary"
+                variant="outline"
+                size="sm"
+                disabled={regeneratingHero}
+                onClick={async () => {
+                  try {
+                    await generateFreeHero({ blogId });
+                    toast.success("Free image regenerated.");
+                  } catch (error) {
+                    console.error("Free image regen failed", error);
+                    toast.error(
+                      (error as Error).message ||
+                        "Could not regenerate the free image.",
+                    );
+                  }
+                }}
+              >
+                Generate Free Image
+              </Button>
+
+              <Button
+                variant="default"
                 size="sm"
                 disabled={regeneratingHero}
                 onClick={() => setHeroPromptOpen(true)}
@@ -569,12 +589,12 @@ function BlogEditorPage() {
                 {regeneratingHero ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Regenerating...
+                    Generating...
                   </>
                 ) : (
                   <>
                     <Sparkles className="mr-2 h-4 w-4" />
-                    Regenerate Hero
+                    Generate AI Image
                   </>
                 )}
               </Button>

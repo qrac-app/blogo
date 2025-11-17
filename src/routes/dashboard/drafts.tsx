@@ -12,6 +12,15 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "~/components/ui/dialog";
+import { Input } from "~/components/ui/input";
+import { Loader2 } from "lucide-react";
 
 const apiAny = api as any;
 
@@ -27,14 +36,12 @@ export const Route = createFileRoute("/dashboard/drafts")({
 function DraftsPage() {
   const drafts = useQuery(apiAny.queries.blogs.listDrafts);
   const retryGeneration = useMutation(apiAny.mutations.ai.retryGeneration);
-  const regenerateHeroImage = useMutation(
-    apiAny.actions.ai.generateHeroImageAi.generateHeroImageAi,
-  );
-  const regenerateUnsplashHero = useMutation(
-    apiAny.actions.ai.regenerateUnsplashHero.regenerateUnsplashHero,
-  );
+  const generateAiHero = useMutation(apiAny.actions.ai.generateHeroImageAi);
+  const generateFreeHero = useMutation(apiAny.actions.ai.regenerateUnsplashHero);
   const { userId } = useConvexAuth() as any;
   const [expandedBlog, setExpandedBlog] = useState<string | null>(null);
+  const [heroPromptDialogOpen, setHeroPromptDialogOpen] = useState<string | null>(null);
+  const [heroPrompt, setHeroPrompt] = useState<string>("");
 
   const handleRetry = async (blogId: string) => {
     try {
@@ -66,11 +73,72 @@ function DraftsPage() {
     );
   }
 
-  return (
-    <div className="max-w-4xl mx-auto p-6 space-y-4">
-      <h1 className="text-2xl font-bold">Drafts</h1>
+  const [isGeneratingAiHero, setIsGeneratingAiHero] = useState(false);
 
-      {drafts.map((blog: any) => {
+  return (
+    <>
+      <Dialog open={!!heroPromptDialogOpen} onOpenChange={(open) => !open && setHeroPromptDialogOpen(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Generate AI Image</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label className="text-sm text-gray-700">Custom prompt (optional)</label>
+            <Input
+              value={heroPrompt}
+              onChange={(e) => setHeroPrompt(e.target.value)}
+              placeholder="Describe your hero image..."
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setHeroPromptDialogOpen(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={isGeneratingAiHero}
+              onClick={async () => {
+                if (!heroPromptDialogOpen) return;
+                setIsGeneratingAiHero(true);
+                try {
+                  const blog = drafts?.find((b: any) => b._id === heroPromptDialogOpen);
+                  if (!blog) return;
+                  await generateAiHero({
+                    blogId: heroPromptDialogOpen,
+                    topic: blog.title,
+                    title: blog.title,
+                    userId,
+                    customPrompt: heroPrompt || undefined,
+                  });
+                  toast.success("AI image generation started.");
+                  setHeroPromptDialogOpen(null);
+                } catch (error) {
+                  console.error("AI image generation failed", error);
+                  toast.error(
+                    (error as Error).message ||
+                      "Could not generate the AI image.",
+                  );
+                } finally {
+                  setIsGeneratingAiHero(false);
+                }
+              }}
+            >
+              {isGeneratingAiHero ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                "Generate"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <div className="max-w-4xl mx-auto p-6 space-y-4">
+        <h1 className="text-2xl font-bold">Drafts</h1>
+
+        {drafts.map((blog: any) => {
         const regens = blog.heroRegenerations ?? { unsplash: 0, ai: 0 };
         const unsplashRemaining = Math.max(3 - regens.unsplash, 0);
         const aiUsed = regens.ai >= 1;
@@ -146,10 +214,9 @@ function DraftsPage() {
 
               <div className="space-y-2 text-sm">
                 <div className="rounded border border-slate-200 bg-slate-50 p-3">
-                  <p className="font-medium">Free Unsplash hero</p>
+                  <p className="font-medium">Free Image</p>
                   <p className="text-xs text-slate-500">
-                    You can regenerate this up to 3 times. Restarts use the
-                    same free image search.
+                    You can regenerate this up to 3 times. Uses free image search.
                   </p>
                   <p className="text-xs text-slate-600">
                     Used: {regens.unsplash}/3
@@ -160,62 +227,44 @@ function DraftsPage() {
                     disabled={!userId || unsplashRemaining <= 0}
                     onClick={async () => {
                       if (!userId) {
-                        toast.error("Sign in to regenerate hero images.");
+                        toast.error("Sign in to generate hero images.");
                         return;
                       }
                       try {
-                      await regenerateUnsplashHero({ blogId: blog._id });
-                        toast.success("Unsplash hero regenerated.");
+                        await generateFreeHero({ blogId: blog._id });
+                        toast.success("Free image regenerated.");
                       } catch (error) {
-                        console.error("Unsplash regen failed", error);
+                        console.error("Free image regen failed", error);
                         toast.error(
                           (error as Error).message ||
-                            "Could not regenerate the free hero.",
+                            "Could not regenerate the free image.",
                         );
                       }
                     }}
                   >
-                    Regenerate free hero ({unsplashRemaining} left)
+                    Generate Free Image ({unsplashRemaining} left)
                   </Button>
                 </div>
 
                 <div className="rounded border border-slate-200 bg-slate-50 p-3">
-                  <p className="font-medium">AI hero (one shot)</p>
+                  <p className="font-medium">AI Image</p>
                   <p className="text-xs text-slate-500">
-                    Use your own prompt; one regeneration per draft.
+                    Use your own prompt; one generation per draft.
                   </p>
                   <Button
                     variant="default"
                     size="sm"
                     disabled={!userId || aiUsed}
-                    onClick={async () => {
+                    onClick={() => {
                       if (!userId) {
-                        toast.error("Sign in to regenerate hero images.");
+                        toast.error("Sign in to generate hero images.");
                         return;
                       }
-                      const prompt = window.prompt(
-                        "Custom hero image prompt:",
-                        "",
-                      );
-                      try {
-                        await regenerateHeroImage({
-                          blogId: blog._id,
-                          topic: blog.title,
-                          title: blog.title,
-                          userId,
-                          customPrompt: prompt || undefined,
-                        });
-                        toast.success("AI hero generation queued.");
-                      } catch (error) {
-                        console.error("AI hero failed", error);
-                        toast.error(
-                          (error as Error).message ||
-                            "Could not generate the AI hero image.",
-                        );
-                      }
+                      setHeroPromptDialogOpen(blog._id);
+                      setHeroPrompt("");
                     }}
                   >
-                    {aiUsed ? "AI hero used" : "Generate AI hero"}
+                    {aiUsed ? "AI image used" : "Generate AI Image"}
                   </Button>
                 </div>
               </div>
@@ -223,6 +272,7 @@ function DraftsPage() {
           </Card>
         );
       })}
-    </div>
+      </div>
+    </>
   );
 }

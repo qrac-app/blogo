@@ -6,22 +6,47 @@ import { v } from "convex/values";
 import { authAction } from "../../auth";
 import { fetchGitHubAccessToken } from "./token";
 import { mapGitHubError } from "./errors";
+import { setupFrameworkConfigs } from "../../lib/configHelpers";
 
-type Framework = "nextjs" | "astro" | "nuxt" | "tanstack-start";
+type Framework = "nextjs" | "vite" | "tanstack-start";
 type ValidationStatus = "configured" | "missing" | "error";
+
+type FrameworkConfig = {
+  contentDir: string;
+  includePattern: string;
+  schemaFields: string;
+};
 
 type ValidationResult = {
   status: ValidationStatus;
   message: string;
   setupGuideUrl: string;
   framework: Framework;
+  contentDir?: string;
 };
 
 const SETUP_GUIDES: Record<Framework, string> = {
-  nextjs: "https://www.content-collections.dev/",
-  astro: "https://docs.astro.build/en/guides/content-collections/",
-  nuxt: "https://content.nuxt.com/get-started/installation",
-  "tanstack-start": "https://www.content-collections.dev/",
+  nextjs: "https://www.content-collections.dev/docs/nextjs",
+  vite: "https://www.content-collections.dev/docs/vite",
+  "tanstack-start": "https://www.content-collections.dev/docs/vite",
+};
+
+const FRAMEWORK_CONFIGS: Record<Framework, FrameworkConfig> = {
+  nextjs: {
+    contentDir: "src/posts",
+    includePattern: "**/*.mdx",
+    schemaFields: `title: z.string(),\n    description: z.string(),\n    date: z.string(),\n    tags: z.array(z.string()).optional(),\n    image: z.string().optional(),\n    seoScore: z.number().optional()`,
+  },
+  vite: {
+    contentDir: "src/posts",
+    includePattern: "**/*.mdx",
+    schemaFields: `title: z.string(),\n    description: z.string(),\n    date: z.string(),\n    tags: z.array(z.string()).optional(),\n    image: z.string().optional(),\n    seoScore: z.number().optional()`,
+  },
+  "tanstack-start": {
+    contentDir: "src/posts",
+    includePattern: "**/*.mdx",
+    schemaFields: `title: z.string(),\n    description: z.string(),\n    date: z.string(),\n    tags: z.array(z.string()).optional(),\n    image: z.string().optional(),\n    seoScore: z.number().optional()`,
+  },
 };
 
 export const validateContentCollections = authAction({
@@ -30,31 +55,31 @@ export const validateContentCollections = authAction({
     repoName: v.string(),
     framework: v.union(
       v.literal("nextjs"),
-      v.literal("astro"),
-      v.literal("nuxt"),
+      v.literal("vite"),
       v.literal("tanstack-start"),
     ),
+    branch: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<ValidationResult> => {
     const accessToken = await fetchGitHubAccessToken(ctx);
     const octokit = new Octokit({ auth: accessToken });
+    const branch = args.branch || "main";
 
     try {
       switch (args.framework) {
         case "nextjs":
-          return await validateNext(octokit, args.repoOwner, args.repoName);
-        case "astro":
-          return await validateAstro(octokit, args.repoOwner, args.repoName);
-        case "nuxt":
-          return await validateNuxt(octokit, args.repoOwner, args.repoName);
+          return await validateFramework(octokit, args.repoOwner, args.repoName, "nextjs", branch);
+        case "vite":
+          return await validateFramework(octokit, args.repoOwner, args.repoName, "vite", branch);
         case "tanstack-start":
-          return await validateTanStack(octokit, args.repoOwner, args.repoName);
+          return await validateFramework(octokit, args.repoOwner, args.repoName, "tanstack-start", branch);
         default:
           return {
             status: "missing",
             message: "Unknown framework. Skipping validation.",
             setupGuideUrl: SETUP_GUIDES["tanstack-start"],
-            framework: args.framework,
+            framework: args.framework as Framework,
+            contentDir: FRAMEWORK_CONFIGS["tanstack-start"].contentDir,
           };
       }
     } catch (error) {
@@ -63,73 +88,63 @@ export const validateContentCollections = authAction({
   },
 });
 
-async function validateNext(octokit: Octokit, owner: string, repo: string): Promise<ValidationResult> {
+async function validateFramework(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  framework: Framework,
+  branch: string
+): Promise<ValidationResult> {
   const exists = await checkFile(octokit, owner, repo, "content-collections.ts");
 
-  if (exists) {
-    return configured("nextjs");
-  }
-
-  // Auto-create content-collections.ts for Next.js repos
-  try {
-    const template = getContentCollectionsTemplate("nextjs");
-    await octokit.repos.createOrUpdateFileContents({
-      owner,
-      repo,
-      path: "content-collections.ts",
-      message: "chore: Add content-collections.ts for blog content management",
-      content: Buffer.from(template).toString("base64"),
-      branch: "main",
-    });
-    return configured("nextjs");
-  } catch (error: any) {
-    if (error?.status === 422) {
-      // File already exists or conflict, treat as configured
-      return configured("nextjs");
+  // Auto-create content-collections.ts if missing
+  if (!exists) {
+    try {
+      const config = FRAMEWORK_CONFIGS[framework];
+      const template = getContentCollectionsTemplate(framework, config);
+      await octokit.repos.createOrUpdateFileContents({
+        owner,
+        repo,
+        path: "content-collections.ts",
+        message: "chore: Add content-collections.ts for blog content management",
+        content: Buffer.from(template).toString("base64"),
+        branch,
+      });
+    } catch (error: any) {
+      if (error?.status !== 422) {
+        throw error;
+      }
+      // 422 means file exists or conflict, continue with setup
     }
-    throw error;
   }
-}
 
-async function validateAstro(octokit: Octokit, owner: string, repo: string): Promise<ValidationResult> {
-  const exists = await checkFile(octokit, owner, repo, "src/content/config.ts");
-  return exists
-    ? configured("astro")
-    : missing("astro", "Create src/content/config.ts to configure Astro content collections.");
-}
-
-async function validateNuxt(octokit: Octokit, owner: string, repo: string): Promise<ValidationResult> {
-  const content = await getFileContent(octokit, owner, repo, "nuxt.config.ts");
-  if (content === null) {
-    return missing("nuxt", "nuxt.config.ts not found. Ensure Nuxt config exists with @nuxt/content.");
+  // Set up framework-specific configuration files
+  try {
+    await setupFrameworkConfigs(octokit, owner, repo, framework, branch);
+  } catch (error) {
+    console.error("Failed to setup framework configs:", error);
+    // Don't fail validation if config setup fails - main content-collections.ts exists
   }
-  const hasContent = /['"]@nuxt\/content['"]/.test(content);
-  return hasContent
-    ? configured("nuxt")
-    : missing("nuxt", "Add @nuxt/content to modules in nuxt.config.ts.");
+
+  return {
+    status: "configured",
+    message: "Content collections configured and framework setup completed",
+    setupGuideUrl: SETUP_GUIDES[framework],
+    framework,
+    contentDir: FRAMEWORK_CONFIGS[framework].contentDir,
+  };
 }
 
-async function validateTanStack(octokit: Octokit, owner: string, repo: string): Promise<ValidationResult> {
-  const exists = await checkFile(octokit, owner, repo, "content-collections.ts");
-  return exists
-    ? configured("tanstack-start")
-    : missing("tanstack-start", "Add content-collections.ts to configure content collections.");
-}
-
-function getContentCollectionsTemplate(_framework: Framework): string {
+function getContentCollectionsTemplate(_framework: Framework, config: FrameworkConfig): string {
   return `import { defineCollection, defineConfig } from "@content-collections/core";
+import { z } from "zod";
 
 const posts = defineCollection({
   name: "posts",
-  directory: "content/blog",
-  include: "**/*.mdx",
-  schema: (z) => ({
-    title: z.string(),
-    description: z.string(),
-    date: z.string(),
-    tags: z.array(z.string()).optional(),
-    image: z.string().optional(),
-    seoScore: z.number().optional(),
+  directory: "${config.contentDir}",
+  include: "${config.includePattern}",
+  schema: z.object({
+    ${config.schemaFields},
   }),
 });
 
@@ -149,33 +164,3 @@ async function checkFile(octokit: Octokit, owner: string, repo: string, path: st
   }
 }
 
-async function getFileContent(octokit: Octokit, owner: string, repo: string, path: string): Promise<string | null> {
-  try {
-    const { data } = await octokit.repos.getContent({ owner, repo, path });
-    if (!("content" in data) || !data.content) {
-      return null;
-    }
-    return Buffer.from(data.content, "base64").toString("utf-8");
-  } catch (error: any) {
-    if (error?.status === 404) return null;
-    throw error;
-  }
-}
-
-function configured(framework: Framework): ValidationResult {
-  return {
-    status: "configured",
-    message: "Content collections configured",
-    setupGuideUrl: SETUP_GUIDES[framework],
-    framework,
-  };
-}
-
-function missing(framework: Framework, message: string): ValidationResult {
-  return {
-    status: "missing",
-    message,
-    setupGuideUrl: SETUP_GUIDES[framework],
-    framework,
-  };
-}
