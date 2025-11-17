@@ -5,7 +5,9 @@
       "Bash(if exist \"C:\\Users\\Admin\\Desktop\\blog\\blogger\\tanstack-start\\CLAUDE.md\" type \"C:\\Users\\Admin\\Desktop\\blog\\blogger\\tanstack-start\\CLAUDE.md\")",
       "Bash(findstr:*)",
       "Bash(cat:*)",
-      "Bash(npm run build:*)"
+      "Bash(npm run build:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []

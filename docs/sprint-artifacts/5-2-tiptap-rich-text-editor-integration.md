@@ -83,3 +83,4 @@ so that I can format content easily while keeping full control over the generate
 ## Change Log
 - 2025-11-16 - Initial draft created for TipTap editor integration aligned with Epic 5.2, PRD, and architecture (SM).
 - 2025-11-17 - Added TipTap editor route with toolbar/shortcuts/split preview and Convex hydration; Save & Export to Convex + content-collections file, auto-save debounce; story in-progress (Alicia).
+- 2025-11-17 - Fixed TipTap editor formatting bugs: removed invalid StarterKit configuration that was disabling extensions, simplified extension setup to use StarterKit's built-in Link and Underline, added immediatelyRender:false for SSR compatibility, removed unused imports. Build passes successfully. (Alicia/Claude Code)

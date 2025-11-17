@@ -136,15 +136,7 @@ Supports three popular frameworks:
 - Uses content collections for type-safe access
 - Auto-detects from package.json
 
-**Astro**
-- Stores blogs in `src/content/blog/` directory
-- Integrates with Astro content collections
-- Auto-detects framework
-
-**Nuxt**
-- Stores blogs in `content/blog/` directory
-- Uses Nuxt Content module
-- Auto-detects from package.json
+**Vite** and **Tanstart-stack**
 
 ## Getting Started
 
@@ -188,18 +180,6 @@ R2_BUCKET_NAME=blogo-images
 R2_ENDPOINT=[from-cloudflare]
 ```
 
-4. **Start development server**
-```bash
-npm run dev
-```
-
-The app runs on `http://localhost:5173`
-
-### Build for Production
-```bash
-npm run build
-```
-
 ## Usage
 
 ### Generate a Blog
@@ -232,41 +212,7 @@ npm run build
 
 1. Go to Drafts or Blogs list
 2. Click edit button on a blog
-3. Use TipTap editor with keyboard shortcuts:
-   - **Cmd/Ctrl + B** - Bold
-   - **Cmd/Ctrl + I** - Italic
-   - **Cmd/Ctrl + U** - Underline
-   - **Cmd/Ctrl + K** - Link
-4. Save automatically (debounced)
-5. Generate/replace hero images
-
-## Development Commands
-
-```bash
-# Start development (Convex + web server)
-npm run dev
-
-# Start only web server
-npm run dev:web
-
-# Start only Convex backend
-npm run dev:convex
-
-# Type checking
-npm run dev:ts
-
-# Build for production
-npm run build
-
-# Lint and type check
-npm run lint
-
-# Run tests
-npm run test
-
-# Deploy Convex backend
-npx convex deploy
-```
+3. Use TipTap editor 
 
 ## Architecture Highlights
 

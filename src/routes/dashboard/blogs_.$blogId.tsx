@@ -8,8 +8,6 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Image as ImageIcon, Loader2, Sparkles } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
-import Link from "@tiptap/extension-link";
 import { marked } from "marked";
 import TurndownService from "turndown";
 import DOMPurify from "dompurify";
@@ -138,31 +136,24 @@ function BlogEditorPage() {
   }
 
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [
       StarterKit.configure({
-        // Disable link and underline from StarterKit since we're adding custom versions
-        link: false,
-        underline: false,
         codeBlock: {
           HTMLAttributes: { class: "tiptap-code" },
         },
-      }),
-      Underline.extend({
-        addKeyboardShortcuts() {
-          return {
-            "Mod-u": () => this.editor.commands.toggleUnderline(),
-          };
+        underline: {
+          HTMLAttributes: {
+            class: "tiptap-underline",
+          },
         },
-      }),
-      Link.configure({
-        openOnClick: false,
-        autolink: true,
-        linkOnPaste: true,
-      }).extend({
-        addKeyboardShortcuts() {
-          return {
-            "Mod-k": () => this.editor.commands.toggleLink({ href: "#" }),
-          };
+        link: {
+          openOnClick: false,
+          autolink: true,
+          linkOnPaste: true,
+          HTMLAttributes: {
+            class: "tiptap-link",
+          },
         },
       }),
     ],
