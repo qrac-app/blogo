@@ -1,0 +1,150 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>5</storyId>
+    <title>GitHub Connection Status Display</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-5-github-connection-status-display.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>a clear status widget showing my GitHub connection details</iWant>
+    <soThat>I can quickly see which repository, framework, and branch are connected</soThat>
+    <tasks>
+      - Task 1: Create Connection Status Query (AC-1, AC-10) [Already exists from Story 3.1]
+      - Task 2: Create Status Widget Component (AC-1 to AC-6, AC-9)
+      - Task 3: Integrate Status Widget into Dashboard (AC-1, AC-11)
+      - Task 4: Add Repository Link (AC-12)
+      - Task 5: Style Framework Badges (AC-3)
+      - Task 6: Test Real-Time Updates (AC-10)
+      - Task 7: Test Responsive Design (AC-9)
+      - Task 8: Add Loading Skeleton (AC-1)
+      - Task 9: Test Empty State (AC-11)
+      - Task 10: Test Quick Actions (AC-7, AC-8)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC-1: Status widget visible on dashboard when GitHub connected
+    AC-2: Display connected repository (owner/repo-name format)
+    AC-3: Display detected framework with icon/badge
+    AC-4: Display selected branch
+    AC-5: Display connection timestamp ("Connected 2 days ago")
+    AC-6: Display content-collections validation status (if available)
+    AC-7: Quick action: "Disconnect" button
+    AC-8: Quick action: "Change Repository" button
+    AC-9: Widget responsive on mobile (stacks vertically)
+    AC-10: Widget updates in real-time when connection changes
+    AC-11: Empty state when no connection
+    AC-12: Link to GitHub repository (open in new tab)
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Epic 3: GitHub Integration - Widget Evolution</section>
+        <snippet>Connection status widget consolidates all GitHub details. Three states: loading (skeleton), empty (call-to-action), connected (full status). Real-time updates via Convex subscriptions.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>tanstack-start/src/routes/dashboard/index.tsx</path>
+        <kind>route</kind>
+        <symbol>Dashboard</symbol>
+        <lines>N/A</lines>
+        <reason>Integration point: Widget added to dashboard layout (left sidebar on desktop, full-width on mobile).</reason>
+      </artifact>
+      <artifact>
+        <path>tanstack-start/src/routes/__root.tsx</path>
+        <kind>route</kind>
+        <symbol>Toaster</symbol>
+        <lines>94</lines>
+        <reason>ALREADY IMPLEMENTED: Sonner Toaster for success messages. Story 3.5 uses existing toast system.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>date-fns</package>
+        <version>^4.1.0</version>
+        <reason>formatDistanceToNow for "Connected X days ago" relative timestamps</reason>
+      </node>
+      <node>
+        <package>shadcn/ui</package>
+        <components>card, badge, button</components>
+        <reason>UI primitives for status widget</reason>
+      </node>
+      <node>
+        <package>lucide-react</package>
+        <version>latest</version>
+        <reason>Icons: Github, GitBranch, Check, AlertTriangle, ExternalLink</reason>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - DISPLAY ONLY: Story 3.5 has no mutations, only reads connection data
+    - Three widget states: loading (skeleton), empty (no connection), connected (full details)
+    - Real-time updates: useQuery auto-subscribes to connection changes (no polling)
+    - Framework colors (brand alignment):
+      * Next.js: Black (#000000)
+      * Astro: Purple (#7C3AED)
+      * Nuxt: Green (#00DC82)
+      * TanStack Start: Teal (#0EA5E9)
+    - Repository link format: https://github.com/{owner}/{repo}
+    - Link security: target="_blank" rel="noopener noreferrer"
+    - Responsive layout: Sidebar (lg:col-span-1) on desktop, full-width on mobile
+    - Button layout: flex-col sm:flex-row (vertical on mobile, horizontal on desktop)
+    - Loading skeleton: Pulse animation matching final layout dimensions
+    - Content-collections status: Optional field (undefined if not validated yet)
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>getConnection query (from Story 3.1)</name>
+      <kind>Convex query</kind>
+      <signature>getConnection() => { _id, userId, accessToken, repoOwner, repoName, branch, framework, connectedAt, contentCollectionsValid? }</signature>
+      <reason>Already exists. Returns full connection details with real-time subscriptions.</reason>
+    </interface>
+    <interface>
+      <name>Disconnect handler (Story 3.6)</name>
+      <kind>Component callback</kind>
+      <signature>onDisconnect: () => void</signature>
+      <reason>Triggers Story 3.6 disconnect dialog. Widget displays button, dashboard handles modal.</reason>
+    </interface>
+    <interface>
+      <name>Change Repository handler (Story 3.2)</name>
+      <kind>Component callback</kind>
+      <signature>onChangeRepo: () => void</signature>
+      <reason>Reopens Story 3.2 repository selection modal. Widget triggers, dashboard manages state.</reason>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing with focus on real-time updates and responsive design. Test all 3 widget states, quick actions, repository link.
+    </standards>
+    <locations>
+      - Browser: Test desktop (1920px), tablet (768px), mobile (375px)
+      - Convex dashboard: Manually update connection → Verify widget updates instantly
+    </locations>
+    <ideas>
+      - AC-1: Dashboard loads → Widget visible in sidebar
+      - AC-2: Repository name shown as "user123/my-blog-repo"
+      - AC-3: Framework badge with correct color (e.g., purple for Astro)
+      - AC-4: Branch shown: "Branch: main"
+      - AC-5: Timestamp: "Connected 2 days ago" (relative)
+      - AC-6: Content-collections status: ✓ Configured OR ⚠️ Not configured
+      - AC-7: Click "Disconnect" → Story 3.6 dialog opens
+      - AC-8: Click "Change Repository" → Story 3.2 modal opens
+      - AC-9: Resize to mobile → Widget full-width, buttons stack vertically
+      - AC-10: Update connection in Convex → Widget updates without reload
+      - AC-11: No connection → Empty state: "No GitHub repository connected"
+      - AC-12: Click repo name → Opens https://github.com/user/repo in new tab
+    </ideas>
+  </tests>
+</story-context>

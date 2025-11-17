@@ -1,0 +1,136 @@
+# generated: 2025-11-14
+# project: blogo 
+# project_key: blogo
+# tracking_system: file-system
+# story_location: {project-root}/docs/sprint-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic exists in epic file but not contexted
+#   - contexted: Epic tech context created (required before drafting stories)
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - drafted: Story file created in stories folder
+#   - ready-for-dev: Draft approved and story context created
+#   - in-progress: Developer actively working on implementation
+#   - review: Under SM review (via code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - completed: Retrospective has been done
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epics should be 'contexted' before stories can be 'drafted'
+# - Stories can be worked in parallel if team capacity allows
+# - SM typically drafts next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', SM reviews, then Dev moves to 'done'
+
+generated: 2025-11-14
+project: "blogo "
+project_key: blogo
+tracking_system: file-system
+story_location: "{project-root}/docs/sprint-artifacts"
+
+development_status:
+  # Epic 1: Foundation & Project Setup
+  epic-1: backlog
+  1-1-initialize-tanstack-start-project-with-core-dependencies: done
+  1-2-integrate-convex-backend: done
+  1-3-set-up-better-auth-with-github-oauth-provider: done
+  1-4-create-database-schema-in-convex: done
+  1-5-deploy-to-netlify-with-ci-cd-pipeline: in-progress
+  1-6-integrate-sentry-for-error-tracking: ready-for-dev
+  1-7-set-up-coderabbit-for-ai-code-reviews: ready-for-dev
+  1-8-create-root-layout-and-navigation-shell: ready-for-dev
+  epic-1-retrospective: optional
+
+  # Epic 2: Authentication & User Management
+  epic-2: backlog
+  2-1-email-password-registration: ready-for-dev
+  2-2-email-password-login: ready-for-dev
+  2-3-password-reset-flow: drafted
+  2-4-profile-management: drafted
+  2-5-account-deletion-with-data-cleanup: drafted
+  2-6-usage-quota-display-and-tracking: drafted
+  epic-2-retrospective: optional
+
+  # Epic 3: GitHub Integration
+  epic-3: backlog
+  3-1-github-oauth-connection-ui: ready-for-dev
+  3-2-repository-selection-and-detection: in-progress
+  3-3-framework-auto-detection: ready-for-dev
+  3-4-content-collections-configuration-validation: ready-for-dev
+  3-5-github-connection-status-display: ready-for-dev
+  3-6-repository-disconnection-and-switching: ready-for-dev
+  3-7-github-connection-error-handling: ready-for-dev
+  3-8-pre-publish-repository-validation: ready-for-dev
+  epic-3-retrospective: optional
+
+  # Epic 4: AI Content Generation Engine
+  epic-4: backlog
+  4-1-single-blog-generation-from-topic-input: backlog
+  4-2-batch-blog-generation-with-convex-workflow: backlog
+  4-3-firecrawl-source-research-integration: backlog
+  4-4-gemini-hero-image-generation: ready-for-dev
+  4-5-seo-score-calculation-algorithm: backlog
+  4-6-real-time-progress-ui-with-convex-subscriptions: backlog
+  4-7-trending-topic-suggestions-fr-016: backlog
+  4-8-generation-error-handling-with-retry-fr-024-fr-073-075: backlog
+  epic-4-retrospective: optional
+
+  # Epic 5: Content Management & Editing
+  epic-5: backlog
+  5-1-blog-list-view-with-status-filtering: review
+  5-2-tiptap-rich-text-editor-integration: review
+  5-3-image-upload-and-ai-regeneration-fr-028: in-progress
+  5-4-live-preview-and-seo-score-recalculation-fr-029-fr-031: in-progress
+  5-5-draft-saving-and-auto-save-fr-030: review
+  5-6-blog-deletion-fr-032: in-progress
+  5-7-blog-duplication-fr-033: in-progress
+  epic-5-retrospective: optional
+
+  # Epic 6: Calendar Scheduling System
+  epic-6: backlog
+  6-1-visual-calendar-ui-component: review
+  6-2-drag-and-drop-scheduling-fr-036: review
+  6-3-manual-scheduling-via-date-time-picker-fr-035: review
+  6-4-timezone-aware-scheduling-fr-037: review
+  6-5-schedule-status-indicators-fr-038-fr-040: review
+  6-6-rescheduling-and-unscheduling-fr-039: review
+  6-7-automated-publishing-with-convex-scheduled-functions-fr-041: review
+  6-8-scheduled-publish-failure-notifications-fr-077-partial: review
+  epic-6-retrospective: optional
+
+  # Epic 7: Publishing & Deployment Automation
+  epic-7: backlog
+  7-1-immediate-publish-now-action-fr-042-045: in-progress
+  7-2-real-time-deployment-status-ui-fr-046-047: in-progress
+  7-3-live-site-url-and-deployment-confirmation-fr-048: in-progress
+  7-4-deployment-failure-tracking-and-alerts-fr-049: in-progress
+  7-5-manual-retry-for-failed-deployments-fr-050: ready-for-dev
+  epic-7-retrospective: optional
+
+  # Epic 8: Dashboard & Monitoring
+  epic-8: backlog
+  8-1-dashboard-overview-fr-051-052: backlog
+  8-2-usage-statistics-display-fr-053: backlog
+  8-3-github-connection-status-widget-fr-054: backlog
+  8-4-quick-actions-menu-fr-055: backlog
+  8-5-blog-list-search-and-filtering-fr-056: backlog
+  epic-8-retrospective: optional
+
+  # Epic 9: Subscription & Billing
+  epic-9: backlog
+  9-1-free-tier-implementation-fr-057-058: backlog
+  9-2-upgrade-prompts-fr-060: backlog
+  9-3-pro-tier-upgrade-with-autumn-fr-059: backlog
+  9-4-billing-history-and-subscription-management-fr-063-064: backlog
+  9-5-private-repository-access-for-pro-tier-fr-061: backlog
+  9-6-quota-reset-automation-fr-062: backlog
+  9-7-subscription-status-indicator-in-navigation-fr-006-fr-053: backlog
+  9-8-quota-exceeded-handling-across-all-features-fr-058: backlog
+  epic-9-retrospective: optional

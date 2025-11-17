@@ -1,0 +1,44 @@
+<story-context id="story-context/6-1" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>1</storyId>
+    <title>Visual Calendar UI Component</title>
+    <status>ready-for-dev</status>
+    <generatedAt>'+$date+'</generatedAt>
+    <generator>SM create-story-context (manual)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-1-visual-calendar-ui-component.md</sourceStoryPath>
+  </metadata>
+  <story>
+    <asA>user</asA>
+    <iWant>a visual calendar view</iWant>
+    <soThat>I can see my content schedule at a glance</soThat>
+    <tasks>
+      - Build calendar route shell with view toggles and navigation (AC1,4,6)
+      - Render day cells with indicators and tooltips (AC2)
+      - Date sidebar listing blogs with schedule action (AC3)
+      - Unscheduled blogs panel ready for scheduling (AC5)
+      - Responsive layouts for desktop/tablet/mobile (AC4)
+      - Locale-aware first-day-of-week handling (AC6)
+    </tasks>
+  </story>
+  <acceptanceCriteria>
+    AC-1: Calendar shows current month with nav, Today, month/week/list toggles
+    AC-2: Day cells show scheduled blogs with indicators, highlight today
+    AC-3: Clicking a date shows sidebar list with title/time/SEO and schedule action
+    AC-4: Responsive layouts: desktop month grid, tablet week default, mobile list
+    AC-5: Unscheduled blogs panel for draft blogs ready to schedule
+    AC-6: Locale-respectful weekday order based on locale settings
+  </acceptanceCriteria>
+  <artifacts>
+    <docs>
+      <doc><path>docs/epics.md</path><section>Epic 6 Story 6.1</section></doc>
+      <doc><path>docs/PRD.md</path><section>Calendar Scheduling</section></doc>
+      <doc><path>docs/architecture.md</path><section>Epic 6: Calendar Scheduling (MVP)</section></doc>
+    </docs>
+    <code>
+      <artifact><path>src/routes/dashboard/calendar.tsx</path><reason>Route shell and calendar UI container</reason></artifact>
+      <artifact><path>src/components/calendar/</path><reason>CalendarGrid, ScheduleModal, UnscheduledBlogs, TimezoneSelector</reason></artifact>
+      <artifact><path>convex/workflows/autoPublish.ts</path><reason>Downstream scheduling/publish triggers (status indicators)</reason></artifact>
+    </code>
+  </artifacts>
+</story-context>

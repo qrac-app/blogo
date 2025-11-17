@@ -1,0 +1,43 @@
+<story-context id="story-context/6-2" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>2</storyId>
+    <title>Drag-and-Drop Scheduling (FR-036)</title>
+    <status>ready-for-dev</status>
+    <generatedAt>'+$date+'</generatedAt>
+    <generator>SM create-story-context (manual)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-2-drag-and-drop-scheduling-fr-036.md</sourceStoryPath>
+  </metadata>
+  <story>
+    <asA>user</asA>
+    <iWant>to drag blogs onto calendar dates</iWant>
+    <soThat>scheduling is quick and intuitive</soThat>
+    <tasks>
+      - Implement draggable blog cards and drop targets for calendar/unscheduled (AC1,3,4)
+      - Show time picker modal on drop with default time and locale formats (AC2)
+      - Support move/reschedule/unschedule flows with Convex updates and optimistic UI (AC3,5)
+      - Provide mobile tap alternative for scheduling (AC6)
+      - Add integration tests for drag/tap flows and state updates (AC1-6)
+    </tasks>
+  </story>
+  <acceptanceCriteria>
+    AC-1: Drag blog card to date schedules with hover highlight and drop animation
+    AC-2: Post-drop time picker modal with default 9:00 AM (configurable)
+    AC-3: Supports unscheduled→calendar, calendar→calendar, calendar→unscheduled
+    AC-4: Drag preview follows cursor; invalid zones show not-allowed; valid highlight
+    AC-5: Convex update sets status scheduled & scheduledFor; UI updates <500ms
+    AC-6: Mobile alternative flow for tap-to-schedule
+  </acceptanceCriteria>
+  <artifacts>
+    <docs>
+      <doc><path>docs/epics.md</path><section>Epic 6 Story 6.2</section></doc>
+      <doc><path>docs/PRD.md</path><section>Calendar Scheduling</section></doc>
+      <doc><path>docs/architecture.md</path><section>Epic 6: Calendar Scheduling</section></doc>
+    </docs>
+    <code>
+      <artifact><path>src/components/calendar/</path><reason>CalendarGrid DnD targets and modal</reason></artifact>
+      <artifact><path>src/routes/dashboard/calendar.tsx</path><reason>Calendar page wiring</reason></artifact>
+      <artifact><path>convex/workflows/autoPublish.ts</path><reason>Scheduled publish pipeline relies on scheduledFor</reason></artifact>
+    </code>
+  </artifacts>
+</story-context>

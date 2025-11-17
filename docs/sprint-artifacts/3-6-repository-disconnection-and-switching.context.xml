@@ -1,0 +1,129 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>6</storyId>
+    <title>Repository Disconnection and Switching</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-6-repository-disconnection-and-switching.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>to disconnect my GitHub repository or switch to a different one</iWant>
+    <soThat>I can change my publishing destination or remove the connection entirely</soThat>
+    <tasks>
+      - Task 1: Create Disconnect Mutation (AC-5)
+      - Task 2: Create Disconnect Confirmation Dialog (AC-1, AC-2, AC-3, AC-4)
+      - Task 3: Integrate Disconnect Dialog into Dashboard (AC-1, AC-6, AC-7)
+      - Task 4: Test Disconnect Flow (AC-1 to AC-7)
+      - Task 5: Handle "Change Repository" Flow (AC-9, AC-10) [Reuses Story 3.2]
+      - Task 6: Test Repository Switching (AC-9, AC-10, AC-11)
+      - Task 7: Add Disconnect Logging (Optional) (AC-12)
+      - Task 8: Handle Edge Cases
+      - Task 9: Test Reconnect After Disconnect
+      - Task 10: Accessibility & UX Polish
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC-1: "Disconnect" button in status widget (Story 3.5) triggers confirmation dialog
+    AC-2: Confirmation dialog shows warning: "Are you sure? Scheduled blogs will not publish."
+    AC-3: Dialog has two actions: "Cancel" and "Disconnect"
+    AC-4: "Cancel" closes dialog without changes
+    AC-5: "Disconnect" deletes `githubConnections` record
+    AC-6: After disconnect, dashboard shows empty state (no connection)
+    AC-7: Success toast shown: "GitHub disconnected successfully"
+    AC-8: Scheduled blogs with no connection prevented from publishing (Epic 6 logic)
+    AC-9: "Change Repository" button reopens repository selection modal (Story 3.2)
+    AC-10: Changing repository updates existing connection (no new record created)
+    AC-11: After changing repository, framework re-detection runs automatically
+    AC-12: Disconnect action logs event for debugging (optional)
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Epic 3: GitHub Integration - Connection Lifecycle</section>
+        <snippet>Connection lifecycle: Story 3.1 (Connect) → Story 3.2 (Select repo) → Story 3.6 (Disconnect OR Switch) → Repeat cycle. Disconnect is destructive but easily reversible via reconnect.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>tanstack-start/convex/schema.ts</path>
+        <kind>schema</kind>
+        <symbol>githubConnections</symbol>
+        <lines>8-19</lines>
+        <reason>Disconnect mutation deletes record from this table. No soft-delete (hard delete for MVP).</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>shadcn/ui</package>
+        <components>alert-dialog</components>
+        <reason>AlertDialog for destructive action confirmation. Red "Disconnect" button for visual warning.</reason>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - DESTRUCTIVE ACTION: Confirmation dialog REQUIRED before disconnect
+    - Idempotent disconnect: If no connection exists, return success (not error)
+    - Hard delete: ctx.db.delete() removes record completely (no soft-delete for MVP)
+    - Repository switching: Reuses Story 3.2 modal, calls updateConnection (PATCH not INSERT)
+    - After switch: Story 3.3 framework detection runs automatically
+    - Warning message: "Scheduled blogs will not publish until you reconnect"
+    - Epic 6 impact: Scheduled blogs fail gracefully if no connection exists
+    - Recovery: Easy reconnect via Story 3.1 OAuth flow creates new connection
+    - Logging (optional): Console.log disconnect event with userId, timestamp
+    - Button states: Loading state ("Disconnecting...") prevents double-click
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>disconnect mutation</name>
+      <kind>Convex mutation</kind>
+      <signature>disconnect() => { success: boolean, message: string }</signature>
+      <reason>Delete githubConnections record for current user. Idempotent (returns success if no connection).</reason>
+    </interface>
+    <interface>
+      <name>updateConnection mutation (Story 3.2)</name>
+      <kind>Convex mutation</kind>
+      <signature>updateConnection({ repoOwner, repoName, branch, framework })</signature>
+      <reason>Reused for repository switching. Patches existing record, doesn't create duplicate.</reason>
+    </interface>
+    <interface>
+      <name>getConnection query (Story 3.1)</name>
+      <kind>Convex query</kind>
+      <signature>getConnection() => connection | null</signature>
+      <reason>After disconnect, returns null. Triggers empty state in Story 3.5 widget.</reason>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing with focus on confirmation flow, idempotent operations, repository switching. Verify no duplicate connections created.
+    </standards>
+    <locations>
+      - Browser: Test disconnect and switch flows
+      - Convex dashboard: Verify record deleted (disconnect) or updated (switch)
+    </locations>
+    <ideas>
+      - AC-1: Click "Disconnect" in widget → Dialog opens
+      - AC-2: Dialog shows warning about scheduled blogs
+      - AC-3: Dialog has "Cancel" and "Disconnect" buttons
+      - AC-4: Click "Cancel" → Dialog closes, connection remains
+      - AC-5: Click "Disconnect" → Record deleted in Convex
+      - AC-6: Widget switches to empty state
+      - AC-7: Success toast: "GitHub disconnected successfully"
+      - AC-9: Click "Change Repository" → Story 3.2 modal opens
+      - AC-10: Select different repo → Connection record UPDATED (check _id stays same)
+      - AC-11: After switch → Framework re-detection runs
+      - Edge: Disconnect twice quickly → Second succeeds (idempotent)
+      - Edge: Reconnect after disconnect → New connection created (OAuth flow)
+    </ideas>
+  </tests>
+</story-context>

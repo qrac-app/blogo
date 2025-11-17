@@ -1,0 +1,238 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>1</storyId>
+    <title>GitHub OAuth Connection UI</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-1-github-oauth-connection-ui.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>a "Connect GitHub" button that initiates OAuth flow</iWant>
+    <soThat>I can authorize blogo to access my repositories for publishing</soThat>
+    <tasks>
+      - Task 1: Create GitHub Connection Query (AC-1)
+      - Task 2: Create GitHub Connection Mutation (AC-3)
+      - Task 3: Get GitHub Access Token from Better Auth (AC-3)
+      - Task 4: Create GitHubConnectButton Component (AC-1, AC-2, AC-5, AC-8)
+      - Task 5: Handle OAuth Callback and Save Token (AC-3, AC-4)
+      - Task 6: Handle OAuth Cancellation (AC-6)
+      - Task 7: Add Network Error Handling (AC-7)
+      - Task 8: Add Button to Dashboard (AC-1)
+      - Task 9: Add Toast Notifications (AC-4)
+      - Task 10: Test Complete OAuth Flow (AC-1 to AC-8)
+      - Task 11: Security Audit
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC-1: "Connect GitHub" button visible on dashboard when no GitHub connection exists
+    AC-2: Clicking button opens GitHub OAuth authorization popup
+    AC-3: After authorization, access token saved to `githubConnections` table
+    AC-4: User redirected back to dashboard with success message
+    AC-5: Button replaced with "Connected" status after successful auth
+    AC-6: Error handling for denied authorization
+    AC-7: Error handling for network failures
+    AC-8: Loading state shown during OAuth flow
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>more/betterauth-convex2.md</path>
+        <title>TanStack Start + Better Auth + Convex Integration Guide</title>
+        <section>Installation and Setup</section>
+        <snippet>Complete guide for integrating Better Auth with Convex in TanStack Start. Covers root route setup with ConvexBetterAuthProvider, auth route handlers ($/api/auth/$.ts), and server-side authentication patterns with fetchAuth and getCookieName.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Epic 3: GitHub Integration</section>
+        <snippet>GitHub OAuth uses Better Auth official integration (@convex-dev/auth). OAuth flow stores token in betterAuth/account table, duplicated to githubConnections for convenience. Scopes required: read:user, user:email, repo.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Authentication (Better Auth + GitHub OAuth)</section>
+        <snippet>Better Auth configured in convex/auth.ts with GitHub OAuth provider. Session duration: 7 days. OAuth scopes: ["read:user", "user:email", "repo"]. Access tokens encrypted at rest by Convex.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 3: GitHub Integration</title>
+        <section>Story 3.1: GitHub OAuth Connection UI</section>
+        <snippet>First story in GitHub integration epic. Builds UI layer for OAuth flow that was technically configured in Epic 1. Creates connection button, handles OAuth callback, saves access token to githubConnections table.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>tanstack-start/src/routes/__root.tsx</path>
+        <kind>route</kind>
+        <symbol>Route, RootComponent, fetchAuth</symbol>
+        <lines>1-106</lines>
+        <reason>ALREADY IMPLEMENTED: Root route with ConvexBetterAuthProvider wrapper, fetchAuth server function for SSR, and session token management. Pattern matches betterauth-convex2.md exactly. Story 3.1 adds GitHub button to this existing structure.</reason>
+      </artifact>
+      <artifact>
+        <path>tanstack-start/src/routes/api/auth/$.ts</path>
+        <kind>route</kind>
+        <symbol>Route</symbol>
+        <lines>1-15</lines>
+        <reason>ALREADY IMPLEMENTED: Auth route handlers using reactStartHandler for GET/POST requests. Handles Better Auth OAuth callbacks automatically.</reason>
+      </artifact>
+      <artifact>
+        <path>tanstack-start/convex/auth.ts</path>
+        <kind>config</kind>
+        <symbol>createAuth, authComponent, getCurrentUser</symbol>
+        <lines>1-85</lines>
+        <reason>ALREADY IMPLEMENTED: Better Auth configuration with GitHub OAuth provider (clientId, clientSecret, scopes). Story 3.1 will extract access token from betterAuth/account table created by this config.</reason>
+      </artifact>
+      <artifact>
+        <path>tanstack-start/convex/schema.ts</path>
+        <kind>schema</kind>
+        <symbol>githubConnections</symbol>
+        <lines>8-19</lines>
+        <reason>ALREADY DEFINED: Table for storing GitHub connection details. Fields: userId, accessToken, repoOwner, repoName, branch, framework. Story 3.1 creates first record in this table.</reason>
+      </artifact>
+      <artifact>
+        <path>tanstack-start/src/lib/auth-client.ts</path>
+        <kind>client</kind>
+        <symbol>authClient</symbol>
+        <lines>1-6</lines>
+        <reason>ALREADY IMPLEMENTED: Better Auth client with convexClient plugin. Used for triggering OAuth with authClient.signIn.social().</reason>
+      </artifact>
+      <artifact>
+        <path>tanstack-start/src/router.tsx</path>
+        <kind>config</kind>
+        <symbol>getRouter</symbol>
+        <lines>1-50</lines>
+        <reason>ALREADY IMPLEMENTED: Router setup with ConvexQueryClient and ConvexReactClient. Provides context for ConvexBetterAuthProvider.</reason>
+      </artifact>
+      <artifact>
+        <path>tanstack-start/src/routes/dashboard/index.tsx</path>
+        <kind>route</kind>
+        <symbol>Dashboard route component</symbol>
+        <lines>N/A</lines>
+        <reason>NEEDS MODIFICATION: Story 3.1 will add GitHubConnectButton component to this dashboard page.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>@convex-dev/better-auth</package>
+        <version>latest</version>
+        <reason>Official Better Auth integration for Convex, provides ConvexBetterAuthProvider, authComponent, fetchSession</reason>
+      </node>
+      <node>
+        <package>better-auth</package>
+        <version>1.3.34</version>
+        <reason>Core Better Auth library, provides createAuthClient, betterAuth server instance</reason>
+      </node>
+      <node>
+        <package>@tanstack/react-router</package>
+        <version>1.132.2</version>
+        <reason>TanStack Router for file-based routing, provides createFileRoute</reason>
+      </node>
+      <node>
+        <package>@tanstack/react-start</package>
+        <version>1.132.2</version>
+        <reason>TanStack Start SSR framework, provides server functions and cookie helpers</reason>
+      </node>
+      <node>
+        <package>convex</package>
+        <version>1.29.0</version>
+        <reason>Convex client and server SDK</reason>
+      </node>
+      <node>
+        <package>sonner</package>
+        <version>latest</version>
+        <reason>Toast notification library, already added to __root.tsx</reason>
+      </node>
+      <node>
+        <package>lucide-react</package>
+        <version>latest</version>
+        <reason>Icon library for GitHub, Check, Loader icons</reason>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - CRITICAL: Better Auth + Convex OAuth infrastructure ALREADY IMPLEMENTED in Epic 1 (Stories 1.3, 1.4)
+    - Story 3.1 builds UI layer only - OAuth plumbing exists in convex/auth.ts
+    - GitHub OAuth provider ALREADY configured with scopes: ["read:user", "user:email", "repo"]
+    - Access token stored in betterAuth/account table by Better Auth automatically
+    - Story 3.1 duplicates token to githubConnections table for Epic 3 convenience
+    - Root route (__root.tsx) and auth handlers (api/auth/$.ts) ALREADY configured per betterauth-convex2.md
+    - ConvexBetterAuthProvider wrapper ALREADY in place
+    - Use authClient.signIn.social({ provider: "github" }) to trigger OAuth
+    - OAuth callback handled automatically by reactStartHandler
+    - Token must be fetched from betterAuth/account table in Convex action (server-side)
+    - Access token encrypted at rest by Convex (automatic)
+    - Auth checks: Use authComponent.getAuthUser(ctx) in all Convex functions
+    - Error handling: Network failures, OAuth cancellation, token expiry
+    - Security: Token never exposed to client, all token operations in Convex actions
+    - UI states: 3 button states (connect, connecting, connected)
+    - Toast notifications using Sonner (already added to root layout)
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>authComponent.getAuthUser</name>
+      <kind>Convex helper function</kind>
+      <signature>async (ctx: QueryCtx | MutationCtx | ActionCtx) => Promise<AuthUser | null></signature>
+      <path>tanstack-start/convex/auth.ts</path>
+      <reason>Get current authenticated user in Convex functions. Returns user from betterAuth/user table.</reason>
+    </interface>
+    <interface>
+      <name>authClient.signIn.social</name>
+      <kind>Better Auth client method</kind>
+      <signature>signIn.social({ provider: "github", callbackURL: string })</signature>
+      <path>tanstack-start/src/lib/auth-client.ts</path>
+      <reason>Trigger GitHub OAuth flow from client-side. Redirects to GitHub authorization page.</reason>
+    </interface>
+    <interface>
+      <name>fetchAuth server function</name>
+      <kind>TanStack Start server function</kind>
+      <signature>createServerFn({ method: 'GET' }).handler(async () => ({ userId, token }))</signature>
+      <path>tanstack-start/src/routes/__root.tsx</path>
+      <reason>Fetch auth session and token on server-side for SSR. Already implemented.</reason>
+    </interface>
+    <interface>
+      <name>githubConnections table</name>
+      <kind>Convex database table</kind>
+      <signature>{ userId: string, accessToken: string, repoOwner: string, repoName: string, branch: string, framework: union, connectedAt: number }</signature>
+      <path>tanstack-start/convex/schema.ts</path>
+      <reason>Store GitHub connection metadata. Story 3.1 creates initial record with placeholder repo values.</reason>
+    </interface>
+    <interface>
+      <name>betterAuth/account table</name>
+      <kind>Better Auth managed table</kind>
+      <signature>{ userId: string, providerId: "github", accessToken: string, ... }</signature>
+      <path>Managed by Better Auth component</path>
+      <reason>Better Auth stores OAuth access token here automatically. Story 3.1 extracts token from this table in Convex action.</reason>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Follow architecture.md testing strategy: Manual testing for MVP (no automated tests required for Story 3.1). Test complete OAuth flow with real GitHub account. Verify token storage, UI states, error handling, security checks (token not exposed to client).
+    </standards>
+    <locations>
+      - Manual testing: Use browser + GitHub account
+      - Security audit: Check Network tab in DevTools
+      - Database verification: Convex dashboard (check githubConnections and betterAuth/account tables)
+    </locations>
+    <ideas>
+      - AC-1: Dashboard loads → No connection → "Connect GitHub" button visible
+      - AC-2: Click button → Redirect to GitHub authorization page
+      - AC-3: Authorize blogo → Token saved to githubConnections (check Convex dashboard)
+      - AC-4: Redirect to dashboard → Success toast shown
+      - AC-5: Button changes to "GitHub Connected" with checkmark
+      - AC-6: Click Cancel on GitHub → Error toast: "Authorization cancelled"
+      - AC-7: Disconnect internet → Click button → Error toast: "Connection failed"
+      - AC-8: Click button → Loading state: "Connecting..." with spinner
+      - Security: Network tab → No accessToken in XHR responses
+      - Security: Unauthenticated request to getAccessToken → Returns "Unauthorized"
+    </ideas>
+  </tests>
+</story-context>
