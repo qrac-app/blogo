@@ -2,9 +2,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Image as ImageIcon, Link2, Loader2, Quote, SeparatorHorizontal, Sparkles } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -76,16 +76,18 @@ const seoBadgeTone = (seoScore?: number) => {
 };
 
 export const Route = createFileRoute("/dashboard/blogs/$blogId")({
-  beforeLoad: ({ context }) => {
-    if (!context.userId) {
-      throw redirect({ to: "/login" });
-    }
-  },
   component: BlogEditorPage,
 });
 
 function BlogEditorPage() {
   const { blogId } = Route.useParams();
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  if (isLoading) {
+    return <div className="p-6 text-sm text-muted-foreground">Checking authentication…</div>;
+  }
+  if (!isAuthenticated) {
+    return <Navigate to="/login" />;
+  }
   const blog = useQuery(apiAny.queries.blogs.getBlog, { blogId });
   const saveContent = useMutation(apiAny.mutations.blogs.updateContent);
   const setHeroImageUrl = useMutation(apiAny.mutations.blogs.setHeroImageUrl);
