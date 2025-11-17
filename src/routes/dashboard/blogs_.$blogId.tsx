@@ -10,7 +10,6 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
-import { createServerFn } from "@tanstack/react-start";
 import { marked } from "marked";
 import TurndownService from "turndown";
 import DOMPurify from "dompurify";
@@ -24,42 +23,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 const apiAny = api as any;
 
 type ViewMode = "edit" | "preview" | "split";
-
-const writeContentFile = createServerFn({ method: "POST" }).handler(
-  (async (...args: any[]) => {
-    const payload = args[1] as {
-      slug: string;
-      content: string;
-      frontmatter: {
-        title: string;
-        description: string;
-        date: string;
-        tags: string[];
-        image: string;
-        seoScore: number;
-      };
-    };
-    const path = await import("node:path");
-    const fs = await import("node:fs/promises");
-    const dir = path.join(process.cwd(), "content", "posts");
-    await fs.mkdir(dir, { recursive: true });
-    const fmLines = [
-      "---",
-      `title: "${payload.frontmatter.title}"`,
-      `description: "${payload.frontmatter.description}"`,
-      `date: "${payload.frontmatter.date}"`,
-      `image: "${payload.frontmatter.image}"`,
-      `seoScore: ${payload.frontmatter.seoScore}`,
-      `tags:${payload.frontmatter.tags.map((t) => `\n  - "${t}"`).join("") || ""}`,
-      "---",
-      "",
-    ].join("\n");
-    const fileContent = `${fmLines}${payload.content}`;
-    const filePath = path.join(dir, `${payload.slug || "blog"}.mdx`);
-    await fs.writeFile(filePath, fileContent, "utf-8");
-    return { filePath };
-  }) as any,
-);
 
 function convertMdxToHtml(mdx: string): string {
   if (!mdx) return "";
@@ -135,7 +98,6 @@ function BlogEditorPage() {
         image: blog.frontmatter?.image ?? "",
         seoScore: seoScoreState ?? blog.frontmatter?.seoScore ?? blog.seoScore ?? 0,
       };
-      const slug = (blog.slug || "").trim() || blog._id;
       setSaveState({ status: "saving" });
       let attempt = 0;
       let lastError: any = null;
@@ -148,11 +110,7 @@ function BlogEditorPage() {
             frontmatter,
             seoScore: frontmatter.seoScore,
           });
-          await writeContentFile({
-            slug,
-            content: markdown,
-            frontmatter,
-          } as any);
+          // Note: File writing to content-collections is handled by backend publishing workflow
           setSaveState({ status: "saved", lastSaved: Date.now() });
           localStorage.removeItem(`blog-draft-${blogId}`);
 
@@ -182,6 +140,9 @@ function BlogEditorPage() {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
+        // Disable link and underline from StarterKit since we're adding custom versions
+        link: false,
+        underline: false,
         codeBlock: {
           HTMLAttributes: { class: "tiptap-code" },
         },
