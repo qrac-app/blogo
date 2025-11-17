@@ -37,6 +37,7 @@ import type * as lib_unsplash from "../lib/unsplash.js";
 import type * as mutations_ai from "../mutations/ai.js";
 import type * as mutations_blogs from "../mutations/blogs.js";
 import type * as mutations_github from "../mutations/github.js";
+import type * as mutations_progress from "../mutations/progress.js";
 import type * as queries_blogs from "../queries/blogs.js";
 import type * as queries_github from "../queries/github.js";
 import type * as queries_progress from "../queries/progress.js";
@@ -79,6 +80,7 @@ declare const fullApi: ApiFromModules<{
   "mutations/ai": typeof mutations_ai;
   "mutations/blogs": typeof mutations_blogs;
   "mutations/github": typeof mutations_github;
+  "mutations/progress": typeof mutations_progress;
   "queries/blogs": typeof queries_blogs;
   "queries/github": typeof queries_github;
   "queries/progress": typeof queries_progress;
