@@ -19,7 +19,7 @@ import { Route as DashboardDraftsRouteImport } from './routes/dashboard/drafts'
 import { Route as DashboardCalendarRouteImport } from './routes/dashboard/calendar'
 import { Route as DashboardBlogsRouteImport } from './routes/dashboard/blogs'
 import { Route as DashboardSettingsDeleteAccountRouteImport } from './routes/dashboard/settings/delete-account'
-import { Route as DashboardBlogsBlogIdRouteImport } from './routes/dashboard/blogs.$blogId'
+import { Route as DashboardBlogsBlogIdRouteImport } from './routes/dashboard/blogs_.$blogId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const SignupRoute = SignupRouteImport.update({
@@ -74,9 +74,9 @@ const DashboardSettingsDeleteAccountRoute =
     getParentRoute: () => DashboardSettingsRoute,
   } as any)
 const DashboardBlogsBlogIdRoute = DashboardBlogsBlogIdRouteImport.update({
-  id: '/$blogId',
-  path: '/$blogId',
-  getParentRoute: () => DashboardBlogsRoute,
+  id: '/dashboard/blogs_/$blogId',
+  path: '/dashboard/blogs/$blogId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -88,7 +88,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/dashboard/blogs': typeof DashboardBlogsRouteWithChildren
+  '/dashboard/blogs': typeof DashboardBlogsRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
   '/dashboard/drafts': typeof DashboardDraftsRoute
   '/dashboard/generate': typeof DashboardGenerateRoute
@@ -102,7 +102,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/dashboard/blogs': typeof DashboardBlogsRouteWithChildren
+  '/dashboard/blogs': typeof DashboardBlogsRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
   '/dashboard/drafts': typeof DashboardDraftsRoute
   '/dashboard/generate': typeof DashboardGenerateRoute
@@ -117,14 +117,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/dashboard/blogs': typeof DashboardBlogsRouteWithChildren
+  '/dashboard/blogs': typeof DashboardBlogsRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
   '/dashboard/drafts': typeof DashboardDraftsRoute
   '/dashboard/generate': typeof DashboardGenerateRoute
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/dashboard/blogs/$blogId': typeof DashboardBlogsBlogIdRoute
+  '/dashboard/blogs_/$blogId': typeof DashboardBlogsBlogIdRoute
   '/dashboard/settings/delete-account': typeof DashboardSettingsDeleteAccountRoute
 }
 export interface FileRouteTypes {
@@ -168,7 +168,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/'
     | '/api/auth/$'
-    | '/dashboard/blogs/$blogId'
+    | '/dashboard/blogs_/$blogId'
     | '/dashboard/settings/delete-account'
   fileRoutesById: FileRoutesById
 }
@@ -176,13 +176,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
-  DashboardBlogsRoute: typeof DashboardBlogsRouteWithChildren
+  DashboardBlogsRoute: typeof DashboardBlogsRoute
   DashboardCalendarRoute: typeof DashboardCalendarRoute
   DashboardDraftsRoute: typeof DashboardDraftsRoute
   DashboardGenerateRoute: typeof DashboardGenerateRoute
   DashboardSettingsRoute: typeof DashboardSettingsRouteWithChildren
   DashboardIndexRoute: typeof DashboardIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  DashboardBlogsBlogIdRoute: typeof DashboardBlogsBlogIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -257,12 +258,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsDeleteAccountRouteImport
       parentRoute: typeof DashboardSettingsRoute
     }
-    '/dashboard/blogs/$blogId': {
-      id: '/dashboard/blogs/$blogId'
-      path: '/$blogId'
+    '/dashboard/blogs_/$blogId': {
+      id: '/dashboard/blogs_/$blogId'
+      path: '/dashboard/blogs/$blogId'
       fullPath: '/dashboard/blogs/$blogId'
       preLoaderRoute: typeof DashboardBlogsBlogIdRouteImport
-      parentRoute: typeof DashboardBlogsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -273,18 +274,6 @@ declare module '@tanstack/react-router' {
     }
   }
 }
-
-interface DashboardBlogsRouteChildren {
-  DashboardBlogsBlogIdRoute: typeof DashboardBlogsBlogIdRoute
-}
-
-const DashboardBlogsRouteChildren: DashboardBlogsRouteChildren = {
-  DashboardBlogsBlogIdRoute: DashboardBlogsBlogIdRoute,
-}
-
-const DashboardBlogsRouteWithChildren = DashboardBlogsRoute._addFileChildren(
-  DashboardBlogsRouteChildren,
-)
 
 interface DashboardSettingsRouteChildren {
   DashboardSettingsDeleteAccountRoute: typeof DashboardSettingsDeleteAccountRoute
@@ -301,13 +290,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
-  DashboardBlogsRoute: DashboardBlogsRouteWithChildren,
+  DashboardBlogsRoute: DashboardBlogsRoute,
   DashboardCalendarRoute: DashboardCalendarRoute,
   DashboardDraftsRoute: DashboardDraftsRoute,
   DashboardGenerateRoute: DashboardGenerateRoute,
   DashboardSettingsRoute: DashboardSettingsRouteWithChildren,
   DashboardIndexRoute: DashboardIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  DashboardBlogsBlogIdRoute: DashboardBlogsBlogIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

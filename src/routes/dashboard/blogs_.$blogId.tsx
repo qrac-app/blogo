@@ -75,7 +75,7 @@ const seoBadgeTone = (seoScore?: number) => {
   return "destructive" as const;
 };
 
-export const Route = createFileRoute("/dashboard/blogs/$blogId")({
+export const Route = createFileRoute("/dashboard/blogs_/$blogId")({
   beforeLoad: ({ context }) => {
     if (!context.userId) {
       throw redirect({ to: "/login" });
