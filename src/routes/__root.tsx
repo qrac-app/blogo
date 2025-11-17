@@ -38,6 +38,8 @@ export const Route = createRootRouteWithContext<{
   queryClient: QueryClient
   convexClient: ConvexReactClient
   convexQueryClient: ConvexQueryClient
+  userId?: string
+  token?: string
 }>()({
   head: () => ({
     meta: [
@@ -79,13 +81,18 @@ export const Route = createRootRouteWithContext<{
     // All queries, mutations, and actions made with TanStack Query will be
     // authenticated by an identity token.
     const { userId, token } = await fetchAuth()
-    
+
     // During SSR only (the only time serverHttpClient exists),
     // set the auth token to make HTTP queries with.
     if (token) {
       ctx.context.convexQueryClient.serverHttpClient?.setAuth(token)
     }
-    
+
+    // Assign userId and token to context for child routes to access
+    const context = ctx.context as any
+    context.userId = userId
+    context.token = token
+
     return { userId, token }
   },
   notFoundComponent: () => <div>Route not found</div>,
