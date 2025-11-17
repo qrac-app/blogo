@@ -1,0 +1,45 @@
+<story-context id="story-context/6-7" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>7</storyId>
+    <title>Automated Publishing with Convex Scheduled Functions (FR-041)</title>
+    <status>ready-for-dev</status>
+    <generatedAt>'+$date+'</generatedAt>
+    <generator>SM create-story-context (manual)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-7-automated-publishing-with-convex-scheduled-functions-fr-041.md</sourceStoryPath>
+  </metadata>
+  <story>
+    <asA>user with scheduled blogs</asA>
+    <iWant>automatic publishing at scheduled time</iWant>
+    <soThat>I don't have to manually trigger publishes</soThat>
+    <tasks>
+      - Cron `checkScheduled` to enqueue publish workflow from by_scheduledFor index (AC1,4)
+      - Publish workflow validates GitHub connection, commits MDX, updates status/publishedAt (AC2)
+      - Add retry policy (up to 3) with error capture; mark failed on exhaustion (AC3)
+      - Notify success/failure via email and in-app; alert badge (AC5)
+      - Load test to ensure precision (<60s) and capacity (100/day) (AC4,6)
+      - Logging/observability with Sentry context (AC3,6)
+    </tasks>
+  </story>
+  <acceptanceCriteria>
+    AC-1: Scheduled function runs at scheduled UTC timestamp
+    AC-2: Validates GitHub connection; commits MDX; updates to published
+    AC-3: Retries up to 3 times; marks failed with error if exhausted
+    AC-4: Executes within 60 seconds of scheduled time
+    AC-5: Notifications for success and failure (email + in-app)
+    AC-6: Scales to 100+ scheduled blogs/day
+  </acceptanceCriteria>
+  <artifacts>
+    <docs>
+      <doc><path>docs/epics.md</path><section>Epic 6 Story 6.7</section></doc>
+      <doc><path>docs/PRD.md</path><section>Calendar Scheduling</section></doc>
+      <doc><path>docs/architecture.md</path><section>autoPublish workflow and cron</section></doc>
+    </docs>
+    <code>
+      <artifact><path>convex/workflows/autoPublish.ts</path><reason>Core publish workflow and retries</reason></artifact>
+      <artifact><path>convex/crons.ts</path><reason>Cron to trigger publish on schedule</reason></artifact>
+      <artifact><path>convex/actions/github/commitBlog.ts</path><reason>GitHub commit action invoked by workflow</reason></artifact>
+      <artifact><path>src/components/notifications/</path><reason>Email/in-app notification surfaces</reason></artifact>
+    </code>
+  </artifacts>
+</story-context>

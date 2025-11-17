@@ -1,0 +1,43 @@
+<story-context id="story-context/6-8" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>8</storyId>
+    <title>Scheduled Publish Failure Notifications (FR-077 partial)</title>
+    <status>ready-for-dev</status>
+    <generatedAt>'+$date+'</generatedAt>
+    <generator>SM create-story-context (manual)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-8-scheduled-publish-failure-notifications-fr-077-partial.md</sourceStoryPath>
+  </metadata>
+  <story>
+    <asA>user</asA>
+    <iWant>to be notified if scheduled publish fails</iWant>
+    <soThat>I can take corrective action quickly</soThat>
+    <tasks>
+      - Capture final failure in publish workflow and emit notification payload (AC1,4)
+      - Email template with title/time/error/CTA link (AC1)
+      - In-app notifications: toast, dashboard banner, calendar red indicator (AC2)
+      - Blog detail view showing failure status, error, actions (retry/edit/unschedule) (AC3)
+      - Error translation to user-friendly messages and preferences UI for email frequency (AC4,5)
+    </tasks>
+  </story>
+  <acceptanceCriteria>
+    AC-1: On exhausted retries, send email with details and CTA
+    AC-2: In-app toast, banner count, and calendar indicator for failures
+    AC-3: Blog detail shows failure info with Retry/Unschedule/Edit actions
+    AC-4: Errors translated to user-friendly guidance
+    AC-5: Notification preferences for email toggle and frequency
+  </acceptanceCriteria>
+  <artifacts>
+    <docs>
+      <doc><path>docs/epics.md</path><section>Epic 6 Story 6.8</section></doc>
+      <doc><path>docs/PRD.md</path><section>Calendar Scheduling / Failure notifications</section></doc>
+      <doc><path>docs/architecture.md</path><section>autoPublish failure handling</section></doc>
+    </docs>
+    <code>
+      <artifact><path>convex/workflows/autoPublish.ts</path><reason>Failure hook and error persistence</reason></artifact>
+      <artifact><path>convex/actions/notifications/</path><reason>Email/in-app notification actions</reason></artifact>
+      <artifact><path>src/components/calendar/</path><reason>Calendar indicators and banners</reason></artifact>
+      <artifact><path>src/routes/dashboard/blog/$blogId.tsx</path><reason>Blog detail failure actions</reason></artifact>
+    </code>
+  </artifacts>
+</story-context>

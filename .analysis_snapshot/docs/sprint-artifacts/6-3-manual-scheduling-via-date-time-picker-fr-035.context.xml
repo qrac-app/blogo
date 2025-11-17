@@ -1,0 +1,43 @@
+<story-context id="story-context/6-3" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>3</storyId>
+    <title>manual Scheduling via Date/Time Picker (FR-035)</title>
+    <status>ready-for-dev</status>
+    <generatedAt>'+$date+'</generatedAt>
+    <generator>SM create-story-context (manual)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-3-manual-scheduling-via-date-time-picker-fr-035.md</sourceStoryPath>
+  </metadata>
+  <story>
+    <asA>user who prefers clicking</asA>
+    <iWant>to schedule blogs using date and time picker</iWant>
+    <soThat>I can precisely schedule publishing without drag-and-drop</soThat>
+    <tasks>
+      - Implement Schedule modal with date picker, time picker, timezone label (AC1,3)
+      - Enforce future dates and validation with keyboard/typed entry (AC2,5)
+      - Wire confirmation to Convex scheduledFor/status with optimistic UI and toast (AC4)
+      - Optional conflict warning for heavy days (AC5)
+      - Ensure mobile-friendly tap flow and tests (AC6)
+    </tasks>
+  </story>
+  <acceptanceCriteria>
+    AC-1: Schedule action opens modal with date/time picker and timezone indicator
+    AC-2: Date picker blocks past dates; supports manual entry and keyboard navigation
+    AC-3: Time picker supports locale (AM/PM or 24h) with presets
+    AC-4: Confirm sets status scheduled and scheduledFor UTC; modal closes; calendar updates and toast
+    AC-5: Validation errors for past/invalid times; optional conflict warning
+    AC-6: Mobile-friendly tap flow with clear actions
+  </acceptanceCriteria>
+  <artifacts>
+    <docs>
+      <doc><path>docs/epics.md</path><section>Epic 6 Story 6.3</section></doc>
+      <doc><path>docs/PRD.md</path><section>Calendar Scheduling</section></doc>
+      <doc><path>docs/architecture.md</path><section>Timezone handling</section></doc>
+    </docs>
+    <code>
+      <artifact><path>src/components/calendar/ScheduleModal.tsx</path><reason>Schedule modal UI</reason></artifact>
+      <artifact><path>src/lib/timezone.ts</path><reason>Timezone conversion utilities</reason></artifact>
+      <artifact><path>convex/workflows/autoPublish.ts</path><reason>Relies on scheduledFor timestamp</reason></artifact>
+    </code>
+  </artifacts>
+</story-context>
