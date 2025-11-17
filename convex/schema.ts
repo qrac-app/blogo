@@ -13,6 +13,7 @@ export default defineSchema({
     repoOwner: v.string(), // Will be set in Story 3.2
     repoName: v.string(), // Will be set in Story 3.2
     branch: v.string(), // Default: "main"
+    customDomain: v.optional(v.string()), // User-specified live domain
     framework: v.union(
       v.literal("nextjs"),
       v.literal("astro"),
@@ -46,7 +47,8 @@ export default defineSchema({
       v.literal("generating"),
       v.literal("scheduled"),
       v.literal("published"),
-      v.literal("failed")
+      v.literal("failed"),
+      v.literal("deleted")
     ),
     seoScore: v.number(), // 0-100
     sources: v.array(
@@ -57,6 +59,7 @@ export default defineSchema({
       })
     ),
     heroImageUrl: v.optional(v.string()),
+    heroHistory: v.optional(v.array(v.string())),
     heroRegenerations: v.optional(
       v.object({
         unsplash: v.number(),
@@ -64,6 +67,19 @@ export default defineSchema({
       }),
     ),
     errorMessage: v.optional(v.string()),
+    publishAttempts: v.optional(v.number()),
+    publishError: v.optional(v.string()),
+    deploymentError: v.optional(v.string()),
+    failurePhase: v.optional(
+      v.union(
+        v.literal("commit"),
+        v.literal("build"),
+        v.literal("deploy"),
+      ),
+    ),
+    githubCommitSha: v.optional(v.string()),
+    githubPath: v.optional(v.string()),
+    liveUrl: v.optional(v.string()),
     scheduledFor: v.optional(v.number()), // Unix timestamp
     publishedAt: v.optional(v.number()), // Unix timestamp
     createdAt: v.number(), // Unix timestamp
@@ -72,7 +88,10 @@ export default defineSchema({
     .index("by_userId", ["userId"])
     .index("by_status", ["status"])
     .index("by_scheduledFor", ["scheduledFor"])
-    .index("by_userId_status", ["userId", "status"]),
+    .index("by_userId_status", ["userId", "status"])
+    .index("by_userId_createdAt", ["userId", "createdAt"])
+    .index("by_userId_seoScore", ["userId", "seoScore"])
+    .index("by_userId_title", ["userId", "title"]),
 
   // Real-time AI generation progress (Epic 4)
   generationProgress: defineTable({
@@ -83,18 +102,41 @@ export default defineSchema({
       v.literal("researching"),
       v.literal("generating"),
       v.literal("image"),
+      v.literal("commit"),
+      v.literal("build"),
+      v.literal("deploy"),
+      v.literal("live"),
       v.literal("complete"),
       v.literal("failed")
     ),
     percentage: v.number(), // 0-100
-    logs: v.array(v.string()), // Step-by-step progress logs
+    statusText: v.optional(v.string()),
+    logs: v.array(
+      v.object({
+        message: v.string(),
+        timestamp: v.number(),
+      }),
+    ), // Step-by-step progress logs
     estimatedTimeRemaining: v.optional(v.number()), // seconds
     errorMessage: v.optional(v.string()), // If phase=failed
+    commitSha: v.optional(v.string()),
+    liveUrl: v.optional(v.string()),
     createdAt: v.number(), // Unix timestamp
     updatedAt: v.number(), // Unix timestamp
   })
     .index("by_blogId", ["blogId"])
     .index("by_userId", ["userId"]),
+
+  deploymentFailures: defineTable({
+    blogId: v.string(),
+    userId: v.string(),
+    phase: v.union(v.literal("commit"), v.literal("build"), v.literal("deploy")),
+    message: v.string(),
+    retryable: v.optional(v.boolean()),
+    attempts: v.optional(v.number()),
+    statusCode: v.optional(v.number()),
+    timestamp: v.number(),
+  }).index("by_blogId", ["blogId"]),
 
   // Subscription and usage tracking (Epic 9)
   subscriptions: defineTable({

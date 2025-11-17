@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { authMutation, authComponent } from "../auth";
+import { normalizeDomain } from "../lib/publish";
 
 export const saveConnection = authMutation({
   args: {},
@@ -52,6 +53,7 @@ export const updateConnection = authMutation({
       v.union(v.literal("configured"), v.literal("missing")),
     ),
     contentCollectionsMessage: v.optional(v.string()),
+    customDomain: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await authComponent.getAuthUser(ctx);
@@ -73,10 +75,37 @@ export const updateConnection = authMutation({
       framework: args.framework,
       contentCollectionsStatus: args.contentCollectionsStatus,
       contentCollectionsMessage: args.contentCollectionsMessage,
+      customDomain: args.customDomain?.trim() || undefined,
       connectedAt: Math.floor(Date.now() / 1000),
     });
 
     return { success: true };
+  },
+});
+
+export const updateCustomDomain = authMutation({
+  args: {
+    customDomain: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const user = await authComponent.getAuthUser(ctx);
+    if (!user) throw new Error("Unauthorized");
+
+    const connection = await ctx.db
+      .query("githubConnections")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .first();
+
+    if (!connection) {
+      throw new Error("No GitHub connection found. Connect GitHub first.");
+    }
+
+    const trimmed = args.customDomain?.trim() ?? "";
+    const customDomain = trimmed.length > 0 ? normalizeDomain(trimmed) : undefined;
+
+    await ctx.db.patch(connection._id, { customDomain });
+
+    return { success: true, customDomain };
   },
 });
 

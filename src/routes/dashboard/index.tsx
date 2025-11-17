@@ -159,14 +159,16 @@ function DashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <Calendar className="mr-2 h-5 w-5 text-green-600" />
-                Calendar
+                Blogs List
               </CardTitle>
-              <CardDescription>Schedule your content</CardDescription>
+              <CardDescription>Browse and manage generated blogs</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button className="w-full" variant="outline" disabled>
-                Coming in Epic 6
-              </Button>
+              <Link to="/dashboard/blogs">
+                <Button className="w-full" variant="outline">
+                  View Blogs
+                </Button>
+              </Link>
             </CardContent>
           </Card>
 

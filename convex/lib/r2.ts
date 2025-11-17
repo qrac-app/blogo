@@ -36,3 +36,9 @@ export async function uploadImage(
   return `https://blogo-images.r2.dev/${key}`;
 }
 
+export async function deleteObject(ctx: ActionCtx, key: string) {
+  await ctx.runMutation(r2.component.lib.deleteObject, {
+    key,
+    ...r2.config,
+  });
+}

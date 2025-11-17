@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ProfileSettings } from "~/components/settings/ProfileSettings";
+import { DomainSettings } from "~/components/settings/DomainSettings";
 
 export const Route = createFileRoute("/dashboard/settings")({
   beforeLoad: ({ context }) => {
@@ -23,6 +24,7 @@ function SettingsPage() {
             </p>
           </div>
           <ProfileSettings />
+          <DomainSettings />
         </div>
       </div>
     </div>
