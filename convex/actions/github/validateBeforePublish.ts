@@ -97,7 +97,7 @@ export const validateBeforePublish = action({
     // Content-collections (advisory only)
     try {
       if (connection.framework) {
-        const cc = await ctx.runAction(api.actions.github.validateContentCollections as any, {
+        const cc = await ctx.runAction((api as any)["actions/github/validateContentCollections"].validateContentCollections, {
           repoOwner: connection.repoOwner,
           repoName: connection.repoName,
           framework: connection.framework,

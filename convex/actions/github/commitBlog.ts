@@ -130,7 +130,7 @@ export const commitBlog = action({
       throw new ConvexError({ message: "Not authorized to publish this blog", action: "none" });
     }
 
-    const validation = await ctx.runAction(api.actions.github.validateBeforePublish as any, {});
+    const validation = await ctx.runAction((api as any)["actions/github/validateBeforePublish"].validateBeforePublish, {});
     if (!validation?.valid) {
       const validationError =
         validation?.errors?.join("; ") || "Pre-publish validation failed. Please reconnect GitHub.";

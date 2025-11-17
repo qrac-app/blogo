@@ -132,7 +132,7 @@ function BlogsPage() {
   const duplicateBlog = useMutation(apiAny.mutations.blogs.duplicateBlog);
   const archiveBlog = useMutation(apiAny.mutations.blogs.archiveBlog);
   const cancelPublish = useMutation(apiAny.mutations.blogs.cancelPublish);
-  const publishNow = useAction(apiAny.actions.github.commitBlog);
+  const publishNow = useAction((api as any)["actions/github/commitBlog"].commitBlog);
   const [publishingBlogId, setPublishingBlogId] = useState<string | null>(null);
   const [isCancellingPublish, setIsCancellingPublish] = useState(false);
   const publishProgress = useQuery(
