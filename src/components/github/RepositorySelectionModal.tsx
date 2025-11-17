@@ -341,7 +341,7 @@ export function RepositorySelectionModal({ open, onComplete }: RepositorySelecti
         repoName: repo.name,
         branch,
         framework,
-        contentCollectionsStatus: validationStatus === "configured" ? "configured" : validationStatus === "missing" ? "missing" : null,
+        contentCollectionsStatus: validationStatus === "configured" || validationStatus === "missing" ? validationStatus : undefined,
         contentCollectionsMessage: validationMessage ?? undefined,
       });
 

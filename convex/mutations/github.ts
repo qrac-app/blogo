@@ -68,16 +68,26 @@ export const updateConnection = authMutation({
       throw new Error("No GitHub connection found. Connect first.");
     }
 
-    await ctx.db.patch(connection._id, {
+    const patchData: any = {
       repoOwner: args.repoOwner,
       repoName: args.repoName,
       branch: args.branch,
       framework: args.framework,
-      contentCollectionsStatus: args.contentCollectionsStatus,
-      contentCollectionsMessage: args.contentCollectionsMessage,
-      customDomain: args.customDomain?.trim() || undefined,
       connectedAt: Math.floor(Date.now() / 1000),
-    });
+    };
+
+    // Only set optional fields if they're provided
+    if (args.contentCollectionsStatus !== undefined) {
+      patchData.contentCollectionsStatus = args.contentCollectionsStatus;
+    }
+    if (args.contentCollectionsMessage !== undefined) {
+      patchData.contentCollectionsMessage = args.contentCollectionsMessage;
+    }
+    if (args.customDomain?.trim()) {
+      patchData.customDomain = args.customDomain.trim();
+    }
+
+    await ctx.db.patch(connection._id, patchData);
 
     return { success: true };
   },

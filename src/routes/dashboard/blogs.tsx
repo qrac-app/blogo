@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import { useAction, useMutation, useQuery } from "convex/react";
 import {
@@ -67,6 +67,7 @@ export const Route = createFileRoute("/dashboard/blogs")({
 });
 
 function BlogsPage() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
   const [status, setStatus] = useState("all");
@@ -205,7 +206,8 @@ function BlogsPage() {
       return;
     }
     if (action === "schedule") {
-      toast.info("Scheduling will arrive in Epic 6. We'll route you there once available.");
+      navigate({ to: "/dashboard/calendar" });
+      toast.success("Go to calendar to schedule this blog");
       return;
     }
     if (action === "publish") {

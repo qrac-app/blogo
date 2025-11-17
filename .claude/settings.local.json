@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(if exist \"C:\\Users\\Admin\\Desktop\\blog\\blogger\\tanstack-start\\docs\\to_complete_using_claude_code.md\" type \"C:\\Users\\Admin\\Desktop\\blog\\blogger\\tanstack-start\\docs\\to_complete_using_claude_code.md\")",
+      "Bash(if exist \"C:\\Users\\Admin\\Desktop\\blog\\blogger\\tanstack-start\\CLAUDE.md\" type \"C:\\Users\\Admin\\Desktop\\blog\\blogger\\tanstack-start\\CLAUDE.md\")",
+      "Bash(findstr:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

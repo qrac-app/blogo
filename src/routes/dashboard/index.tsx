@@ -137,7 +137,7 @@ function DashboardPage() {
         </div>
 
         {/* Quick Actions */}
-        <div className="grid gap-6 md:grid-cols-3 mb-8">
+        <div className="grid gap-6 md:grid-cols-4 mb-8">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
@@ -150,6 +150,23 @@ function DashboardPage() {
               <Link to="/dashboard/generate">
                 <Button className="w-full">
                   Open Generator
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Calendar className="mr-2 h-5 w-5 text-blue-600" />
+                Calendar
+              </CardTitle>
+              <CardDescription>Schedule and manage publishing</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link to="/dashboard/calendar">
+                <Button className="w-full" variant="outline">
+                  View Calendar
                 </Button>
               </Link>
             </CardContent>
