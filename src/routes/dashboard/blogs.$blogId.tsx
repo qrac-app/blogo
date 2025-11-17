@@ -20,6 +20,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "~/components/ui/dialog";
+import { authClient } from "~/lib/auth-client";
 
 const apiAny = api as any;
 
@@ -76,8 +77,12 @@ const seoBadgeTone = (seoScore?: number) => {
 };
 
 export const Route = createFileRoute("/dashboard/blogs/$blogId")({
-  beforeLoad: ({ context }) => {
-    if (!context.userId) {
+  beforeLoad: async ({ context }) => {
+    if (context.userId) return;
+
+    const session = await authClient.getSession();
+    const uid = session?.data?.session?.userId;
+    if (!uid) {
       throw redirect({ to: "/login" });
     }
   },
