@@ -486,3 +486,27 @@ export const archiveBlog = authMutation({
     return { status: "deleted" as const };
   },
 });
+
+export const recordFailure = mutation({
+  args: {
+    blogId: v.id("blogs"),
+    userId: v.string(),
+    phase: v.union(v.literal("commit"), v.literal("build"), v.literal("deploy")),
+    message: v.string(),
+    retryable: v.optional(v.boolean()),
+    attempts: v.optional(v.number()),
+    statusCode: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.insert("deploymentFailures", {
+      blogId: args.blogId,
+      userId: args.userId,
+      phase: args.phase,
+      message: args.message,
+      retryable: args.retryable,
+      attempts: args.attempts,
+      statusCode: args.statusCode,
+      timestamp: Date.now(),
+    });
+  },
+});

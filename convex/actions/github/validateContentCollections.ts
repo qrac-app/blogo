@@ -18,7 +18,7 @@ type ValidationResult = {
 };
 
 const SETUP_GUIDES: Record<Framework, string> = {
-  nextjs: "https://contentlayer.dev/docs/getting-started",
+  nextjs: "https://www.content-collections.dev/",
   astro: "https://docs.astro.build/en/guides/content-collections/",
   nuxt: "https://content.nuxt.com/get-started/installation",
   "tanstack-start": "https://www.content-collections.dev/",
@@ -64,15 +64,31 @@ export const validateContentCollections = authAction({
 });
 
 async function validateNext(octokit: Octokit, owner: string, repo: string): Promise<ValidationResult> {
-  const [contentlayer, collections] = await Promise.all([
-    checkFile(octokit, owner, repo, "contentlayer.config.ts"),
-    checkFile(octokit, owner, repo, "content-collections.ts"),
-  ]);
+  const exists = await checkFile(octokit, owner, repo, "content-collections.ts");
 
-  const ok = contentlayer || collections;
-  return ok
-    ? configured("nextjs")
-    : missing("nextjs", "Add contentlayer.config.ts or content-collections.ts to enable content-collections.");
+  if (exists) {
+    return configured("nextjs");
+  }
+
+  // Auto-create content-collections.ts for Next.js repos
+  try {
+    const template = getContentCollectionsTemplate("nextjs");
+    await octokit.repos.createOrUpdateFileContents({
+      owner,
+      repo,
+      path: "content-collections.ts",
+      message: "chore: Add content-collections.ts for blog content management",
+      content: Buffer.from(template).toString("base64"),
+      branch: "main",
+    });
+    return configured("nextjs");
+  } catch (error: any) {
+    if (error?.status === 422) {
+      // File already exists or conflict, treat as configured
+      return configured("nextjs");
+    }
+    throw error;
+  }
 }
 
 async function validateAstro(octokit: Octokit, owner: string, repo: string): Promise<ValidationResult> {
@@ -98,6 +114,29 @@ async function validateTanStack(octokit: Octokit, owner: string, repo: string): 
   return exists
     ? configured("tanstack-start")
     : missing("tanstack-start", "Add content-collections.ts to configure content collections.");
+}
+
+function getContentCollectionsTemplate(_framework: Framework): string {
+  return `import { defineCollection, defineConfig } from "@content-collections/core";
+
+const posts = defineCollection({
+  name: "posts",
+  directory: "content/blog",
+  include: "**/*.mdx",
+  schema: (z) => ({
+    title: z.string(),
+    description: z.string(),
+    date: z.string(),
+    tags: z.array(z.string()).optional(),
+    image: z.string().optional(),
+    seoScore: z.number().optional(),
+  }),
+});
+
+export default defineConfig({
+  collections: [posts],
+});
+`;
 }
 
 async function checkFile(octokit: Octokit, owner: string, repo: string, path: string): Promise<boolean> {

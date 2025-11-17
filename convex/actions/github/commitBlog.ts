@@ -36,17 +36,21 @@ async function recordFailure(ctx: ActionCtx, params: {
   attempts?: number;
   statusCode?: number;
 }) {
-  const db = (ctx as any).db;
-  await db.insert("deploymentFailures", {
-    blogId: params.blogId,
-    userId: params.userId,
-    phase: params.phase,
-    message: params.message,
-    retryable: params.retryable,
-    attempts: params.attempts,
-    statusCode: params.statusCode,
-    timestamp: Date.now(),
-  });
+  // Use mutation to record failure since actions cannot access db directly
+  try {
+    await ctx.runMutation((api as any)["mutations/blogs"].recordFailure, {
+      blogId: params.blogId,
+      phase: params.phase,
+      message: params.message,
+      retryable: params.retryable,
+      attempts: params.attempts,
+      statusCode: params.statusCode,
+      userId: params.userId,
+    });
+  } catch (error) {
+    // Log failure but don't throw - this is best-effort error tracking
+    console.error("Failed to record deployment failure:", error);
+  }
 }
 
 async function upsertProgress(
@@ -64,46 +68,49 @@ async function upsertProgress(
     estimatedTimeRemaining?: number;
   },
 ) {
-  const db = (ctx as any).db;
-  const existing = await db
-    .query("generationProgress")
-    .withIndex("by_blogId", (q: any) => q.eq("blogId", params.blogId))
-    .first();
+  // Fetch existing progress via query (read-only)
+  const existing = await ctx.runQuery(api.queries.progress.getByBlog as any, {
+    blogId: params.blogId,
+  });
 
   const logs = params.logMessage
     ? prependLog(existing?.logs ?? [], params.logMessage)
     : (existing?.logs ?? []);
 
-  const now = Date.now();
-  if (existing) {
-    await db.patch(existing._id, {
-      phase: params.phase,
-      percentage: params.percentage,
-      statusText: params.statusText ?? existing.statusText,
-      logs,
-      estimatedTimeRemaining: params.estimatedTimeRemaining ?? existing.estimatedTimeRemaining,
-      errorMessage: params.errorMessage,
-      commitSha: params.commitSha ?? existing.commitSha,
-      liveUrl: params.liveUrl ?? existing.liveUrl,
-      updatedAt: now,
-    });
-    return existing._id;
+  // Use mutation to create or update progress
+  try {
+    if (existing) {
+      await ctx.runMutation((api as any)["mutations/progress"].updateProgress, {
+        progressId: existing._id,
+        phase: params.phase,
+        percentage: params.percentage,
+        statusText: params.statusText ?? existing.statusText,
+        logs,
+        estimatedTimeRemaining: params.estimatedTimeRemaining ?? existing.estimatedTimeRemaining,
+        errorMessage: params.errorMessage,
+        commitSha: params.commitSha ?? existing.commitSha,
+        liveUrl: params.liveUrl ?? existing.liveUrl,
+      });
+      return existing._id;
+    } else {
+      return await ctx.runMutation((api as any)["mutations/progress"].createProgress, {
+        blogId: params.blogId,
+        userId: params.userId,
+        phase: params.phase,
+        percentage: params.percentage,
+        statusText: params.statusText,
+        logs,
+        estimatedTimeRemaining: params.estimatedTimeRemaining,
+        errorMessage: params.errorMessage,
+        commitSha: params.commitSha,
+        liveUrl: params.liveUrl,
+      });
+    }
+  } catch (error) {
+    // Log error but don't throw - progress tracking is best-effort
+    console.error("Failed to update progress:", error);
+    return undefined;
   }
-
-  return await db.insert("generationProgress", {
-    blogId: params.blogId,
-    userId: params.userId,
-    phase: params.phase,
-    percentage: params.percentage,
-    statusText: params.statusText,
-    logs,
-    estimatedTimeRemaining: params.estimatedTimeRemaining,
-    errorMessage: params.errorMessage,
-    commitSha: params.commitSha,
-    liveUrl: params.liveUrl,
-    createdAt: now,
-    updatedAt: now,
-  });
 }
 
 export const commitBlog = action({
