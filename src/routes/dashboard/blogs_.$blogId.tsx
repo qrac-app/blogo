@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
-import { Image as ImageIcon, Link2, Loader2, Quote, SeparatorHorizontal, Sparkles } from "lucide-react";
+import { Image as ImageIcon, Loader2, Sparkles } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -155,6 +155,11 @@ function BlogEditorPage() {
           } as any);
           setSaveState({ status: "saved", lastSaved: Date.now() });
           localStorage.removeItem(`blog-draft-${blogId}`);
+
+          // Calculate SEO after successful save
+          if (_reason === "manual") {
+            await calculateSeoScore();
+          }
           break;
         } catch (err) {
           lastError = err;
@@ -247,28 +252,26 @@ function BlogEditorPage() {
     }
   }, [blog, editor]);
 
-  useEffect(() => {
-    const scoreTimer = setTimeout(async () => {
-      if (!editor || !blog) return;
-      setSeoStatus("calculating");
-      try {
-        const markdown = turndown.turndown(editor.getHTML());
-        const score = await calculateSeo({
-          content: markdown,
-          title: titleDraft || blog.title || "",
-          description: blog.frontmatter?.description ?? "",
-          tags: blog.frontmatter?.tags ?? [],
-        });
-        setPrevSeoScore(seoScoreState ?? blog.seoScore ?? null);
-        setSeoScoreState(score);
-        setSeoStatus("idle");
-      } catch (err) {
-        console.error(err);
-        setSeoStatus("error");
-      }
-    }, 2000);
-    return () => clearTimeout(scoreTimer);
-  }, [htmlPreview, titleDraft, blog, calculateSeo]);
+  // Only calculate SEO when user manually saves, not on every keystroke
+  const calculateSeoScore = async () => {
+    if (!editor || !blog) return;
+    setSeoStatus("calculating");
+    try {
+      const markdown = turndown.turndown(editor.getHTML());
+      const score = await calculateSeo({
+        content: markdown,
+        title: titleDraft || blog.title || "",
+        description: blog.frontmatter?.description ?? "",
+        tags: blog.frontmatter?.tags ?? [],
+      });
+      setPrevSeoScore(seoScoreState ?? blog.seoScore ?? null);
+      setSeoScoreState(score);
+      setSeoStatus("idle");
+    } catch (err) {
+      console.error(err);
+      setSeoStatus("error");
+    }
+  };
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -378,10 +381,24 @@ function BlogEditorPage() {
           </DialogContent>
         </Dialog>
 
-        <Card>
+        <Card className={saveState.status === "error" ? "border-red-300 bg-red-50" : saveState.status === "saved" ? "border-green-300 bg-green-50" : ""}>
           <CardHeader>
-            <CardTitle className="text-lg">Metadata</CardTitle>
-            <CardDescription>Title is editable; other metadata can be wired in later stories.</CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-lg">Metadata & Save</CardTitle>
+                <CardDescription>Title is editable; save to calculate SEO score.</CardDescription>
+              </div>
+              {saveState.lastSaved && (
+                <div className="text-right">
+                  <p className="text-xs font-medium text-green-700">
+                    ✓ Saved
+                  </p>
+                  <p className="text-xs text-green-600">
+                    {new Date(saveState.lastSaved).toLocaleTimeString()}
+                  </p>
+                </div>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="space-y-3">
             <div>
@@ -393,11 +410,14 @@ function BlogEditorPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-700">SEO Score</label>
-              <Input value={blog.seoScore ?? ""} readOnly />
+              <label className="text-sm font-medium text-gray-700">Current SEO Score</label>
+              <Input value={blog.seoScore ?? "—"} readOnly className="bg-slate-100" />
             </div>
             <Button
+              size="lg"
               onClick={() => void handleSave("manual")}
+              disabled={saveState.status === "saving"}
+              className={saveState.status === "error" ? "bg-red-600 hover:bg-red-700" : ""}
             >
               {saveState.status === "saving" ? (
                 <>
@@ -405,14 +425,16 @@ function BlogEditorPage() {
                   Saving...
                 </>
               ) : saveState.status === "error" ? (
-                "Save failed"
+                "Retry Save"
+              ) : saveState.status === "saved" ? (
+                "Save & Recalculate SEO"
               ) : (
-                "Save & Export"
+                "Save & Calculate SEO"
               )}
             </Button>
-            {saveState.lastSaved && (
-              <p className="text-xs text-slate-500">
-                Saved {new Date(saveState.lastSaved).toLocaleTimeString()}
+            {saveState.status === "error" && (
+              <p className="text-sm text-red-700 font-medium">
+                ⚠ Save failed. Please try again.
               </p>
             )}
           </CardContent>
@@ -421,7 +443,7 @@ function BlogEditorPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">SEO Score</CardTitle>
-            <CardDescription>Auto-recalculates after edits</CardDescription>
+            <CardDescription>Calculated when you save your changes</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="flex items-center gap-3">
@@ -453,7 +475,7 @@ function BlogEditorPage() {
               </ul>
             )}
             {seoStatus === "error" && (
-              <p className="text-xs text-red-600">SEO scoring failed; will retry on next edit.</p>
+              <p className="text-xs text-red-600">SEO scoring failed. Try saving again.</p>
             )}
           </CardContent>
         </Card>
@@ -696,89 +718,62 @@ function EditorToolbar({ editor }: ToolbarProps) {
   );
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {actionButton("Bold", () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"))}
-      {actionButton(
-        "Italic",
-        () => editor.chain().focus().toggleItalic().run(),
-        editor.isActive("italic"),
-      )}
-      {actionButton(
-        "Underline",
-        () => editor.chain().focus().toggleUnderline().run(),
-        editor.isActive("underline"),
-      )}
-      {actionButton(
-        "Strike",
-        () => editor.chain().focus().toggleStrike().run(),
-        editor.isActive("strike"),
-      )}
-      {actionButton(
-        "H1",
-        () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
-        editor.isActive("heading", { level: 1 }),
-      )}
-      {actionButton(
-        "H2",
-        () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-        editor.isActive("heading", { level: 2 }),
-      )}
-      {actionButton(
-        "H3",
-        () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
-        editor.isActive("heading", { level: 3 }),
-      )}
-      {actionButton(
-        "Bullet",
-        () => editor.chain().focus().toggleBulletList().run(),
-        editor.isActive("bulletList"),
-      )}
-      {actionButton(
-        "Numbered",
-        () => editor.chain().focus().toggleOrderedList().run(),
-        editor.isActive("orderedList"),
-      )}
-      {actionButton(
-        "Image",
-        () => {
-          const url = window.prompt("Image URL");
-          if (url) {
-            editor
-              .chain()
-              .focus()
-              .insertContent(`<img src="${url}" alt="" loading="lazy" />`)
-              .run();
-          }
-        },
-        false,
-      )}
-      {actionButton(
-        "Quote",
-        () => editor.chain().focus().toggleBlockquote().run(),
-        editor.isActive("blockquote"),
-        <Quote className="h-4 w-4" />,
-      )}
-      {actionButton(
-        "Code",
-        () => editor.chain().focus().toggleCode().run(),
-        editor.isActive("code"),
-        <SeparatorHorizontal className="h-4 w-4" />,
-      )}
-      {actionButton(
-        "Code Block",
-        () => editor.chain().focus().toggleCodeBlock().run(),
-        editor.isActive("codeBlock"),
-      )}
-      {actionButton(
-        "Link",
-        () => {
-          const url = window.prompt("Enter URL");
-          if (url) editor.chain().focus().setLink({ href: url }).run();
-        },
-        editor.isActive("link"),
-        <Link2 className="h-4 w-4" />,
-      )}
-      {actionButton("Clear", () => editor.chain().focus().unsetAllMarks().clearNodes().run())}
+    <div className="flex flex-wrap gap-2 bg-slate-50 p-3 rounded-md border border-slate-200">
+      <div className="flex flex-wrap gap-1">
+        {actionButton("B", () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"))}
+        {actionButton("I", () => editor.chain().focus().toggleItalic().run(), editor.isActive("italic"))}
+        {actionButton("U", () => editor.chain().focus().toggleUnderline().run(), editor.isActive("underline"))}
+        {actionButton("S", () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"))}
+      </div>
+      <div className="h-6 w-px bg-slate-300" />
+      <div className="flex flex-wrap gap-1">
+        {actionButton(
+          "H1",
+          () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
+          editor.isActive("heading", { level: 1 }),
+        )}
+        {actionButton(
+          "H2",
+          () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+          editor.isActive("heading", { level: 2 }),
+        )}
+        {actionButton(
+          "H3",
+          () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
+          editor.isActive("heading", { level: 3 }),
+        )}
+      </div>
+      <div className="h-6 w-px bg-slate-300" />
+      <div className="flex flex-wrap gap-1">
+        {actionButton(
+          "Bullet",
+          () => editor.chain().focus().toggleBulletList().run(),
+          editor.isActive("bulletList"),
+        )}
+        {actionButton(
+          "Numbered",
+          () => editor.chain().focus().toggleOrderedList().run(),
+          editor.isActive("orderedList"),
+        )}
+      </div>
+      <div className="h-6 w-px bg-slate-300" />
+      <div className="flex flex-wrap gap-1">
+        {actionButton(
+          "Image",
+          () => {
+            const url = window.prompt("Image URL");
+            if (url) {
+              editor
+                .chain()
+                .focus()
+                .insertContent(`<img src="${url}" alt="" loading="lazy" />`)
+                .run();
+            }
+          },
+          false,
+        )}
+        {actionButton("Clear", () => editor.chain().focus().unsetAllMarks().clearNodes().run())}
+      </div>
     </div>
   );
 }
