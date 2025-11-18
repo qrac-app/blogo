@@ -1,0 +1,43 @@
+<story-context id="story-context/6-5" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>5</storyId>
+    <title>Schedule Status Indicators (FR-038, FR-040)</title>
+    <status>ready-for-dev</status>
+    <generatedAt>'+$date+'</generatedAt>
+    <generator>SM create-story-context (manual)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-5-schedule-status-indicators-fr-038-fr-040.md</sourceStoryPath>
+  </metadata>
+  <story>
+    <asA>user viewing the calendar</asA>
+    <iWant>visual indicators for blog status</iWant>
+    <soThat>I can see scheduled, published, failed, and drafts at a glance</soThat>
+    <tasks>
+      - Implement status color mapping and legend with accessibility (AC1,4)
+      - Render per-day indicators with overflow handling (AC2)
+      - Date sidebar shows status badges and failure details with retry placeholder (AC3)
+      - Header badge for failed publishes count (AC4)
+      - Subscribe to Convex status changes for realtime updates (AC5)
+    </tasks>
+  </story>
+  <acceptanceCriteria>
+    AC-1: Color-coded indicators per status (blue/green/red/gray)
+    AC-2: Day cells show dots for blogs; stack/overflow for multiples
+    AC-3: Clicking date shows sidebar list with status badges and failure info
+    AC-4: Legend plus header badge for failed publishes
+    AC-5: Real-time updates via subscription without refresh
+  </acceptanceCriteria>
+  <artifacts>
+    <docs>
+      <doc><path>docs/epics.md</path><section>Epic 6 Story 6.5</section></doc>
+      <doc><path>docs/PRD.md</path><section>Calendar Scheduling</section></doc>
+      <doc><path>docs/architecture.md</path><section>Epic 6 Calendar overview</section></doc>
+    </docs>
+    <code>
+      <artifact><path>src/components/calendar/CalendarGrid.tsx</path><reason>Status indicator rendering</reason></artifact>
+      <artifact><path>src/components/calendar/Legend.tsx</path><reason>Legend component</reason></artifact>
+      <artifact><path>convex/workflows/autoPublish.ts</path><reason>Feeds status updates</reason></artifact>
+      <artifact><path>convex/crons.ts</path><reason>Status refresh through scheduled checks</reason></artifact>
+    </code>
+  </artifacts>
+</story-context>

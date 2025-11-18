@@ -1,0 +1,43 @@
+<story-context id="story-context/6-6" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>6</storyId>
+    <title>Rescheduling and Unscheduling (FR-039)</title>
+    <status>ready-for-dev</status>
+    <generatedAt>'+$date+'</generatedAt>
+    <generator>SM create-story-context (manual)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-6-rescheduling-and-unscheduling-fr-039.md</sourceStoryPath>
+  </metadata>
+  <story>
+    <asA>user managing my schedule</asA>
+    <iWant>to move or unschedule blogs</iWant>
+    <soThat>I can adjust my content plan flexibly</soThat>
+    <tasks>
+      - Extend DnD to move scheduled blogs between dates with confirmation (AC1)
+      - Reschedule via button with prefilled date/time (AC2)
+      - Unschedule via drag or button; set status draft and clear scheduledFor (AC3)
+      - Bulk rescheduling with staggered times and constraints (AC4,5)
+      - Cancel/recreate scheduled jobs and update UI in real time (AC6)
+    </tasks>
+  </story>
+  <acceptanceCriteria>
+    AC-1: Drag to new date triggers reschedule flow with prefilled time
+    AC-2: Click reschedule opens picker with current schedule
+    AC-3: Unschedule action sets status draft & clears scheduledFor
+    AC-4: Bulk reschedule with staggered times
+    AC-5: Constraints: no past dates; warn if >10/day
+    AC-6: Convex updates immediately; scheduled functions updated; UI instant
+  </acceptanceCriteria>
+  <artifacts>
+    <docs>
+      <doc><path>docs/epics.md</path><section>Epic 6 Story 6.6</section></doc>
+      <doc><path>docs/PRD.md</path><section>Calendar Scheduling</section></doc>
+      <doc><path>docs/architecture.md</path><section>Epic 6 scheduling + autoPublish</section></doc>
+    </docs>
+    <code>
+      <artifact><path>src/components/calendar/</path><reason>DnD handlers, sidebar, bulk selection UI</reason></artifact>
+      <artifact><path>convex/workflows/autoPublish.ts</path><reason>Cancel/recreate scheduled workflows</reason></artifact>
+      <artifact><path>convex/crons.ts</path><reason>Checks scheduledFor index for jobs</reason></artifact>
+    </code>
+  </artifacts>
+</story-context>

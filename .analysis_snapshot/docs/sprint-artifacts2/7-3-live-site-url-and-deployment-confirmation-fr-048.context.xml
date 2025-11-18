@@ -1,0 +1,80 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>7</epicId>
+    <storyId>3</storyId>
+    <title>Live Site URL and Deployment Confirmation</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-17</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/7-3-live-site-url-and-deployment-confirmation-fr-048.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user who published a blog</asA>
+    <iWant>a link to the live blog post</iWant>
+    <soThat>I can verify it's published correctly and share it</soThat>
+    <tasks>
+- Detect deployment domain (GitHub Pages/Netlify/Vercel) and store per-user override in githubConnections.customDomain (AC1,5)
+- Build live URL ${domain}/blog/${slug} using publish slug; surface in success state and published list (AC1,3)
+- Update success UI with Published badge, timestamp, View Live button (new tab), and share buttons (Twitter/LinkedIn/Copy) (AC1-2)
+- Extend published list with thumbnail, SEO score, published date, live URL, and actions (View, Duplicate, Archive) (AC3)
+- Optional URL validation (HTTP 200) post-deploy; warn on 404/unreachable with troubleshooting link (AC4)
+- Tests for URL builder, share actions, published list fields, warning state handling (AC1-5)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. On success, show live URL from configured domain + slug with prominent “View Live Blog” action. [Source: docs/epics.md:2509]
+2. Blog card shows Published badge, published timestamp, live URL link, share actions. [Source: docs/epics.md:2521]
+3. Published list includes thumbnail, SEO score, published date, live URL, and actions. [Source: docs/epics.md:2527]
+4. Validate URL availability (HTTP 200) and warn if unreachable. [Source: docs/epics.md:2532]
+5. Domain can be overridden; defaults to detected provider domain. [Source: docs/epics.md:2537]
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+- docs/epics.md#story-7-3-live-site-url-and-deployment-confirmation-fr-048 (live URL, validation, share actions)
+- docs/PRD.md:489-493 (FR-048 publish confirmation)
+- docs/architecture.md:1161-1165 (deployment domain detection; Netlify baseline)
+- docs/architecture.md:1205 (deployment pipeline considerations)
+- docs/architecture.md:820 (blogs table fields storing status/publishedAt/paths)
+    </docs>
+    <code>
+- convex/workflows/autoPublish.ts — emits completion signal to trigger URL exposure
+- convex/actions/github/commitBlog.ts — provides slug/path and commit SHA
+- convex/mutations/blogs.ts — update published status, URL, timestamp
+- src/routes/dashboard/settings.tsx — domain configuration UI
+- src/components/publish/ShareButtons.tsx — share action surface (planned)
+- src/routes/dashboard/published.tsx — published list rendering with URL/actions
+    </code>
+    <dependencies>
+- @octokit/rest — commit metadata for slug/path
+- @convex-dev/react-query — real-time updates for published state
+- shadcn/ui + Tailwind — badges/buttons/share UI
+- fetch (built-in) — optional live URL validation
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+- Default domain from provider (Netlify/Vercel/GitHub Pages) but allow override; ensure HTTPS and sanitized URLs. [Source: docs/architecture.md:1161]
+- Do not block success UI on validation; run asynchronously and present warning if unreachable. [Source: docs/architecture.md:1205]
+- Store live URL and publishedAt on blogs record for consistency across dashboards. [Source: docs/architecture.md:820]
+- Share actions must avoid exposing tokens; use client-safe links only.
+  </constraints>
+  <interfaces>
+- Publish workflow completion → UI success state with live URL; optional backend validation action returns reachability result.
+- Domain settings persisted to githubConnections.customDomain; consumed by publish success renderer.
+- Published list consumes blogs query including seoScore, publishedAt, liveUrl fields.
+  </interfaces>
+  <tests>
+    <standards>Component tests for publish success and published list; action tests for URL build/validation; ensure sanitization/HTTPS.</standards>
+    <locations>src/routes/dashboard/__tests__/published-list.test.tsx; src/components/publish/__tests__/share-buttons.test.tsx.</locations>
+    <ideas>
+- AC1: given domain + slug → renders correct URL and View Live button opens new tab.
+- AC2: published card shows badge/time/share buttons with correct hrefs.
+- AC3: published list rows include thumbnail, SEO score, published date, live URL, actions.
+- AC4: simulate validation 404 → warning state shown with troubleshooting link.
+- AC5: custom domain setting honored over auto-detected domain.
+    </ideas>
+  </tests>
+</story-context>

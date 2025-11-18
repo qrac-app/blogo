@@ -1,0 +1,81 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>7</epicId>
+    <storyId>2</storyId>
+    <title>Real-Time Deployment Status UI</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-17</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/7-2-real-time-deployment-status-ui-fr-046-047.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user publishing a blog</asA>
+    <iWant>to see real-time deployment progress</iWant>
+    <soThat>I know exactly what's happening and when it will be live</soThat>
+    <tasks>
+- Model deployment status in generationProgress: blogId, phase, progress (0-100), status text, logs[], estimatedTimeRemaining (AC1-2)
+- Expose Convex query/subscription and hook publish workflow events (commit/build/deploy) into progress updates (AC1,4)
+- Build UI component with progress bar, phase indicator, ETA, log stream (auto-scroll), and Cancel invoking cancellation/rollback (AC1-3)
+- Persist log entries (commit SHA, webhook receipt, build updates, deploy events) newest-first with timestamps (AC2,4)
+- Add success state with confetti and quick links to live URL/dashboard; disable retry on success (AC5)
+- Keep error placeholder handing off to Story 7.4 while UI stays responsive (AC3)
+- Tests for phase renders, subscription updates, cancel action, log ordering (AC1-4)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. Phased progress for Commit (0-30%), Build (31-60%), Deploy (61-90%), Live (100%) with status messages/timestamps. [Source: docs/epics.md:2445]
+2. Live log stream (commit SHA, webhook receipt, build progress, deploy completion, live URL) with auto-scroll. [Source: docs/epics.md:2453]
+3. UI includes progress bar, phase indicator, ETA, Cancel control to stop workflow. [Source: docs/epics.md:2460]
+4. Updates without page refresh using Convex subscriptions; logs persisted for review. [Source: docs/epics.md:2464]
+5. Success shows confetti, “Published successfully,” and next actions. [Source: docs/epics.md:2468]
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+- docs/epics.md#story-7-2-real-time-deployment-status-ui-fr-046-047 (phases, UI expectations)
+- docs/PRD.md:485-493 (FR-046–047 deployment visibility/logs)
+- docs/architecture.md:112-113 (generationProgress table)
+- docs/architecture.md:437 (real-time updates via subscriptions)
+- docs/architecture.md:169-176 (publish workflow hooks)
+- docs/architecture.md:1161-1165 (deployment infrastructure Netlify + Convex)
+    </docs>
+    <code>
+- convex/workflows/autoPublish.ts — emit progress signals per phase
+- convex/actions/github/commitBlog.ts — commit phase integration
+- convex/queries/progress.ts — subscription endpoint for UI
+- src/routes/dashboard/published.tsx (or publish modal) — renders status UI
+- src/hooks/useDeploymentProgress.ts — shared subscription hook (planned)
+    </code>
+    <dependencies>
+- @convex-dev/react-query / subscriptions — real-time progress stream
+- @convex-dev/workflow — workflow events to emit progress
+- @octokit/rest — commit event data for SHA logging
+- sentry/react — error logging for failed phases
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+- Progress phases must align exactly with publish workflow steps to avoid drift. [Source: docs/architecture.md:437]
+- Logs stored durably for later review and for failure tracking in Story 7.4. [Source: docs/architecture.md:1082]
+- UI should remain provider-agnostic (Netlify/Vercel) while displaying platform name when available. [Source: docs/architecture.md:1161]
+- Cancel must call backend cancellation/rollback; avoid client-only state changes.
+  </constraints>
+  <interfaces>
+- generationProgress entries keyed by blogId; UI subscribes via Convex query
+- publish workflow emits events: commit (SHA), webhook received, build steps, deploy done, live URL
+- Cancel pathway triggers workflow cancellation mutation/action
+  </interfaces>
+  <tests>
+    <standards>Use component tests with subscription mocks; verify deterministic phase transitions and log rendering; integration cover cancel path.</standards>
+    <locations>src/routes/dashboard/__tests__/publish-status-ui.test.tsx; convex/actions/__tests__/commitBlog.test.ts for progress signals.</locations>
+    <ideas>
+- AC1: simulate progress updates across phases, assert bar/phase labels and timestamps.
+- AC2: push log items, ensure auto-scroll and newest-first ordering.
+- AC3: trigger cancel handler; expect backend call and UI state to stop advancing.
+- AC4: subscription reconnect scenario still renders latest progress.
+- AC5: success state shows confetti and “View Live” link.
+    </ideas>
+  </tests>
+</story-context>

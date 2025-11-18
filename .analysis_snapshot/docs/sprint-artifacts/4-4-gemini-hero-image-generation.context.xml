@@ -1,0 +1,91 @@
+<story-context id="4-4-gemini-hero-image-generation" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.4</storyId>
+    <title>Gemini Hero Image Generation</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-16</generatedAt>
+    <generator>BMAD Story Context Workflow (manual execution)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-4-gemini-hero-image-generation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>blog generation system</asA>
+    <iWant>to generate relevant hero images using Gemini 2.5 Flash Image</iWant>
+    <soThat>every blog has a visually engaging header image uploaded to Cloudflare R2</soThat>
+    <tasks>
+- Install Gemini SDK and configure GOOGLE_GENAI_API_KEY (Convex dashboard + .env.local)
+- Configure Cloudflare R2 component in Convex, set credentials, enable public access + CORS
+- Implement generateHeroImage action using @google/genai, normalize to 1200x630, convert to WebP, upload via R2Helper, return URL
+- Add fallback/error handling with category-based placeholders and retry/backoff; classify API errors
+- Track generation metadata; add heroImageUrl to blogs.heroImageUrl
+- Provide testing utilities and manual test checklist; upload default fallback images to R2
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+- AC-1: Generate image from topic/title → returns R2 URL
+- AC-2: Output dimensions 1200x630px (OG-safe ~16:9)
+- AC-3: Uploaded to Cloudflare R2 with public read access
+- AC-4: URL pattern https://blogo-images.r2.dev/{userId}/{blogId}-hero.webp
+- AC-5: Generation completes in &lt;20s end-to-end
+- AC-6: Images are blog-appropriate (professional, relevant, no text overlays)
+- AC-7: Graceful failures with fallback placeholder
+- AC-8: Invalid API key returns actionable error message
+- AC-9: Images stored in WebP format
+- AC-10: R2 bucket CORS enabled
+- AC-11: heroImageUrl persisted to blogs.heroImageUrl
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+- docs/epics.md#1336: Story 4.4 ACs (1200x630, &lt;20s, R2 path, heroImageUrl)
+- docs/PRD.md#425: FR-019 Gemini hero images
+- docs/architecture.md#12: Convex + Cloudflare R2 architecture stack
+- docs/architecture.md#38: Official Convex integrations including @convex-dev/r2
+- docs/architecture.md#165: generateImage.ts hook for Gemini + R2 upload
+    </docs>
+    <code>
+- Intended Convex action: convex/actions/ai/generateHeroImage.ts (new)
+- R2 helper: convex/lib/r2.ts (new)
+- Fallback images: convex/lib/fallbackImages.ts (new)
+- Target storage path: blogo-images/{userId}/{blogId}-hero.webp
+    </code>
+    <dependencies>
+- @google/genai
+- @convex-dev/r2
+- sharp
+- @convex-dev/workflow (already in stack)
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+- Normalize hero images to 1200x630, WebP, &lt;200KB where possible
+- End-to-end generation budget &lt;20s; add retry/backoff but avoid long waits
+- Store public URL in blogs.heroImageUrl after upload; use cache-control public,max-age=31536000
+- Enforce public-read R2 access with CORS enabled
+- Do not include text/people faces; avoid cluttered compositions; use category-based prompts
+- Provide fallback placeholders for categories (tech, business, design, ai, general)
+  </constraints>
+
+  <interfaces>
+- generateHeroImage(args: {topic: string; title: string; userId: string; blogId: string}) =&gt; string (public R2 URL)
+- R2Helper.uploadImage(buffer: Buffer, key: string, contentType = "image/webp") =&gt; string (public URL)
+- Fallback lookup getFallbackImageUrl(category) returning R2 defaults (defaults/{category}-hero.webp)
+  </interfaces>
+
+  <tests>
+    <standards>
+- Use manual checklist in Task 6.2 to validate dimensions, URL pattern, CORS, file size, fallback, SLA, and heroImageUrl persistence; no dedicated testing-strategy doc provided.
+    </standards>
+    <locations>
+- Manual via Convex actions/tests; future automated tests can live under convex/testing/ for actions.
+    </locations>
+    <ideas>
+- For each AC, assert generateHeroImage returns URL matching pattern and persists heroImageUrl to blogs table
+- Measure duration for 5 sample prompts to confirm &lt;20s SLA
+- Verify fallback returned on invalid API key; confirm category-specific default chosen
+- Download generated image to confirm 1200x630 WebP and size budget
+    </ideas>
+  </tests>
+</story-context>

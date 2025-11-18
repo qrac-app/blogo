@@ -1,0 +1,130 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>4</storyId>
+    <title>Content-Collections Configuration Validation</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-4-content-collections-configuration-validation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>blogo to check if my repository has content-collections configured correctly</iWant>
+    <soThat>I receive advisory warnings if setup is missing (without blocking publish)</soThat>
+    <tasks>
+      - Task 1: Create File Existence Helper Action (AC-1, AC-2, AC-4)
+      - Task 2: Create Content-Collections Validation Action (AC-1 to AC-4, AC-10)
+      - Task 3: Create Validation UI Component (AC-5, AC-6, AC-7)
+      - Task 4: Integrate Validator into Repository Selection (AC-8)
+      - Task 5: Test All Framework Validation Patterns (AC-1 to AC-4)
+      - Task 6: Test Non-Blocking Behavior (AC-6)
+      - Task 7: Test Setup Guide Links (AC-7)
+      - Task 8: Test Error Scenarios (AC-9)
+      - Task 9: Optional - Save Validation Results (AC-11)
+      - Task 10: Performance Testing (AC-12)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC-1: For Next.js: Check for `contentlayer.config.ts` OR `content-collections.ts`
+    AC-2: For Astro: Check for `src/content/config.ts`
+    AC-3: For Nuxt: Check `nuxt.config.ts` contains `@nuxt/content` module
+    AC-4: For TanStack Start: Check for `content-collections.ts` OR content config
+    AC-5: Display validation result: ✓ Configured, ⚠️ Not found, or ⚠️ Partially configured
+    AC-6: Advisory warnings are non-blocking (user can still proceed)
+    AC-7: Link to framework-specific setup guides if validation fails
+    AC-8: Validation runs after framework detection (Story 3.3)
+    AC-9: Error handling for file fetch failures (network, permissions)
+    AC-10: Skip validation if framework is unknown
+    AC-11: Validation results saved for future reference
+    AC-12: Performance: Validation completes in <10 seconds
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Pattern 3: Multi-Framework Content-Collections Validation</section>
+        <snippet>Advisory validation checks framework-specific content-collections setup. Non-blocking warnings inform but don't prevent publish. Links to official setup guides for each framework.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>tanstack-start/convex/schema.ts</path>
+        <kind>schema</kind>
+        <symbol>githubConnections.contentCollectionsValid</symbol>
+        <lines>N/A</lines>
+        <reason>OPTIONAL: Story 3.4 can add optional boolean field to cache validation results. Not required for MVP.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>@octokit/rest</package>
+        <version>^22.0.0</version>
+        <reason>Already installed. Used for file existence checks and content fetching.</reason>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - VALIDATION TYPE: Advisory only - warnings don't block actions
+    - Framework-specific validation rules:
+      * Next.js: contentlayer.config.ts OR content-collections.ts
+      * Astro: src/content/config.ts
+      * Nuxt: @nuxt/content in nuxt.config.ts
+      * TanStack Start: content-collections.ts
+    - Validation runs automatically after Story 3.3 framework detection
+    - Setup guide URLs:
+      * Next.js: https://contentlayer.dev/docs/getting-started
+      * Astro: https://docs.astro.build/en/guides/content-collections/
+      * Nuxt: https://content.nuxt.com/get-started/installation
+      * TanStack Start: https://www.content-collections.dev/
+    - Parallel file checks for performance: Promise.all() for Next.js (2 files)
+    - File existence check: Try octokit.repos.getContent(), catch 404
+    - Nuxt validation: Fetch nuxt.config.ts content, check for "@nuxt/content" substring
+    - Performance target: <10 seconds (multiple file checks ~2-8s)
+    - Non-blocking: Show warnings but "Continue" button remains enabled
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>checkFileExists action</name>
+      <kind>Convex action</kind>
+      <signature>checkFileExists({ repoOwner, repoName, filePath }) => { exists: boolean }</signature>
+      <reason>Helper for checking if specific file exists in repository. Returns true/false.</reason>
+    </interface>
+    <interface>
+      <name>validateContentCollections action</name>
+      <kind>Convex action</kind>
+      <signature>validateContentCollections({ repoOwner, repoName, framework }) => { valid: boolean, message: string, details: string, setupGuideUrl: string }</signature>
+      <reason>Main validation logic. Returns advisory result with setup guide link if invalid.</reason>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing with real repositories for each framework. Test valid/invalid configurations, setup guide links, non-blocking behavior.
+    </standards>
+    <locations>
+      - Test repos: Create repos with/without content-collections for each framework
+      - Manual: Click setup guide links → Verify correct documentation opens
+    </locations>
+    <ideas>
+      - AC-1: Next.js repo with contentlayer.config.ts → ✓ Configured
+      - AC-1: Next.js repo with content-collections.ts → ✓ Configured
+      - AC-1: Next.js repo with neither → ⚠️ Not found + setup link
+      - AC-2: Astro repo with src/content/config.ts → ✓ Configured
+      - AC-2: Astro repo without config → ⚠️ Not found + setup link
+      - AC-3: Nuxt repo with @nuxt/content → ✓ Configured
+      - AC-3: Nuxt repo without module → ⚠️ Not configured + setup link
+      - AC-4: TanStack Start repo with content-collections.ts → ✓ Configured
+      - AC-6: Validation warning shown → "Save Selection" button still enabled
+      - AC-7: Click "Setup Guide" → Opens correct docs in new tab
+      - AC-9: Network failure → "Could not validate" message
+      - AC-12: Validation completes in <10 seconds
+    </ideas>
+  </tests>
+</story-context>
