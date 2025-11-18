@@ -1,0 +1,161 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>2</storyId>
+    <title>Repository Selection and Detection</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-2-repository-selection-and-detection.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>to select which GitHub repository to connect to blogo</iWant>
+    <soThat>my generated blogs publish to the correct repository</soThat>
+    <tasks>
+      - Task 1: Create List Repositories Action (AC-2, AC-10, AC-11)
+      - Task 2: Create List Branches Action (AC-6)
+      - Task 3: Create Update Connection Mutation (AC-5)
+      - Task 4: Create Repository Selection Modal Component (AC-1, AC-3, AC-4)
+      - Task 5: Integrate Modal into Dashboard (AC-1)
+      - Task 6: Add Search Functionality (AC-3)
+      - Task 7: Handle Empty State (AC-9)
+      - Task 8: Add Loading States (AC-10)
+      - Task 9: Add Error Handling (AC-11)
+      - Task 10: Test Complete Flow (AC-1 to AC-12)
+      - Task 11: Pagination for Large Repo Lists (AC-12)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC-1: After GitHub OAuth (Story 3.1), repository selection modal opens automatically
+    AC-2: Modal displays list of user's repositories fetched via GitHub API
+    AC-3: Repository list is searchable (filter by name/description)
+    AC-4: Dropdown shows repository metadata: name, description, last updated
+    AC-5: User selects repository → connection record updated with owner, name
+    AC-6: Branch selection dropdown with default "main"
+    AC-7: "Save Selection" button triggers framework detection (Story 3.3)
+    AC-8: Success message shown after save: "Repository connected: owner/repo-name"
+    AC-9: Empty state for users with 0 repositories
+    AC-10: Loading state while fetching repositories
+    AC-11: Error handling for GitHub API failures
+    AC-12: Pagination or limit for users with 100+ repositories
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Pattern 1: Octokit Integration</section>
+        <snippet>First story to use Octokit for GitHub API calls. Patterns: Action-based API calls, token from githubConnections, error mapping (401→expired, 403→rate limit, 404→not found), pagination for 100+ repos.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Integration Points: Convex ↔ External APIs</section>
+        <snippet>GitHub: Octokit REST API with accessToken authentication. Rate limit: 5000 requests/hour. Endpoints: listForAuthenticatedUser (repos), listBranches (branches), getContent (files).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>tanstack-start/convex/schema.ts</path>
+        <kind>schema</kind>
+        <symbol>githubConnections</symbol>
+        <lines>8-19</lines>
+        <reason>Connection record updated by Story 3.2: repoOwner, repoName, branch fields populated. Story 3.1 created placeholder record, this story fills in details.</reason>
+      </artifact>
+      <artifact>
+        <path>tanstack-start/src/routes/dashboard/index.tsx</path>
+        <kind>route</kind>
+        <symbol>Dashboard</symbol>
+        <lines>N/A</lines>
+        <reason>Integration point: Story 3.2 adds RepositorySelectionModal that auto-opens when connection.repoName is empty.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>@octokit/rest</package>
+        <version>^22.0.0</version>
+        <reason>MUST INSTALL: Official GitHub REST API client. Provides repos.listForAuthenticatedUser, repos.listBranches methods.</reason>
+      </node>
+      <node>
+        <package>date-fns</package>
+        <version>^4.1.0</version>
+        <reason>formatDistanceToNow for "Updated 2 days ago" timestamps</reason>
+      </node>
+      <node>
+        <package>shadcn/ui</package>
+        <components>dialog, select, input, label</components>
+        <reason>UI primitives for modal, dropdowns, search input</reason>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - DEPENDENCY: Story 3.1 must be complete (GitHub OAuth, access token exists)
+    - MUST INSTALL: @octokit/rest package (not in project yet)
+    - Repository selection modal opens automatically when connection.repoName === ""
+    - GitHub API calls in Convex actions only (not queries/mutations)
+    - Octokit initialization: new Octokit({ auth: connection.accessToken })
+    - Repository filtering: affiliation: "owner,collaborator" (exclude read-only)
+    - Default branch: Auto-select repo.default_branch (usually "main" or "master")
+    - Search implementation: Client-side filtering (useMemo), no backend search
+    - Progressive enhancement: Story 3.1 creates connection, 3.2 fills repo details, 3.3 detects framework
+    - updateConnection mutation uses PATCH (not INSERT) to update existing record
+    - Error mapping: 401→expired token, 403→rate limit, 404→repo not found
+    - Performance: Fetch 100 repos max initially, "Load More" button for 100+
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>octokit.repos.listForAuthenticatedUser</name>
+      <kind>GitHub REST API</kind>
+      <signature>listForAuthenticatedUser({ sort: "updated", per_page: 100, affiliation: "owner,collaborator" })</signature>
+      <reason>Fetch user's accessible repositories. Returns array with owner.login, name, description, default_branch, updated_at.</reason>
+    </interface>
+    <interface>
+      <name>octokit.repos.listBranches</name>
+      <kind>GitHub REST API</kind>
+      <signature>listBranches({ owner, repo, per_page: 30 })</signature>
+      <reason>Fetch branches for selected repository. Returns array with name, commit.sha.</reason>
+    </interface>
+    <interface>
+      <name>updateConnection mutation</name>
+      <kind>Convex mutation</kind>
+      <signature>updateConnection({ repoOwner, repoName, branch, framework })</signature>
+      <reason>Update existing githubConnections record. Uses ctx.db.patch(), not insert.</reason>
+    </interface>
+    <interface>
+      <name>detectFramework action (Story 3.3)</name>
+      <kind>Convex action</kind>
+      <signature>detectFramework({ repoOwner, repoName }) => { framework, error }</signature>
+      <reason>Called by "Save Selection" button after repo selected. Returns detected framework or null.</reason>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing with real GitHub account. Test repository list, search, branch selection, error scenarios (0 repos, network failure, rate limit).
+    </standards>
+    <locations>
+      - Manual: Browser + GitHub account with multiple repos
+      - Convex dashboard: Verify connection record updated
+    </locations>
+    <ideas>
+      - AC-1: Complete Story 3.1 → Modal opens automatically (connection.repoName empty)
+      - AC-2: Modal loads repository list (100 repos max)
+      - AC-3: Type "blog" in search → Only matching repos shown
+      - AC-4: Each repo shows: owner/name, description, "Updated X ago"
+      - AC-5: Select repo → Branches load → Select branch → Click Save
+      - AC-6: Default branch pre-selected (main/master)
+      - AC-7: Framework detection runs on save (Story 3.3 action)
+      - AC-8: Success toast: "Repository connected: user/repo-name"
+      - AC-9: User with 0 repos → Empty state: "Create repository on GitHub first"
+      - AC-10: Network delay → "Loading repositories..." skeleton
+      - AC-11: Revoke GitHub OAuth → Error: "Token expired. Reconnect."
+      - AC-12: User with 100+ repos → "Load More" button visible
+    </ideas>
+  </tests>
+</story-context>

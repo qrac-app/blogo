@@ -1,0 +1,81 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>7</epicId>
+    <storyId>4</storyId>
+    <title>Deployment Failure Tracking and Alerts</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-17</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/7-4-deployment-failure-tracking-and-alerts-fr-049.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user whose deployment failed</asA>
+    <iWant>clear error messages and failure tracking</iWant>
+    <soThat>I can diagnose and fix issues quickly</soThat>
+    <tasks>
+- Wrap publish phases (commit/build/deploy) with error capture: phase, message, timestamp, retryable, attempts (AC1)
+- Update blogs record on failure: status failed, deploymentError, retryCount, link to failure log entry (AC2)
+- Persist failure log (Convex table) and surface UI modal with raw API response collapsed by default (AC3)
+- Add failure UI state to deployment status component with red bar, error icon/message, suggested actions, Retry Publish + View Details (AC3,5)
+- Fire notifications: toast + dashboard alert + optional email; log to Sentry with blogId, userId, phase, stack (AC4)
+- Highlight failed blogs in dashboard/calendar with Failed badge and retry affordance (AC5)
+- Tests for error capture per phase, status transitions, log persistence, failure UI rendering (AC1-5)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. Capture phase, API error, timestamp, retries; persist failure log. [Source: docs/epics.md:2560]
+2. Blog status → failed; deploymentError persisted; retry count tracked. [Source: docs/epics.md:2572]
+3. UI shows red bar, error icon/message, suggested actions, Retry Publish &amp; View Error Details. [Source: docs/epics.md:2576]
+4. Notifications: toast + dashboard alert; email if enabled; Sentry log with context. [Source: docs/epics.md:2588]
+5. Failed blogs highlighted in dashboard/calendar with prominent retry. [Source: docs/epics.md:2595]
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+- docs/epics.md#story-7-4-deployment-failure-tracking-and-alerts-fr-049 (failure handling and UI)
+- docs/PRD.md:491-493 (FR-049 failure alerts)
+- docs/architecture.md:81,1164 (Sentry monitoring)
+- docs/architecture.md:1082 (logging progress/failures)
+- docs/architecture.md:169-176 (publish workflow touchpoints)
+    </docs>
+    <code>
+- convex/workflows/autoPublish.ts — wrap steps with error capture and retries
+- convex/actions/github/commitBlog.ts — commit phase error sources
+- convex/mutations/blogs.ts — set failed status, deploymentError, retryCount
+- convex/tables (new) deploymentFailures? — persist failure logs linked to blogs
+- src/routes/dashboard/published.tsx & calendar views — render failed badges/CTA
+- src/components/publish/DeploymentStatus.tsx — failure UI state and actions
+    </code>
+    <dependencies>
+- @sentry/react — error logging
+- @convex-dev/workflow — retry policies and step-level error handling
+- @convex-dev/react-query — push failure state to clients
+- notification/email service (per architecture) — send failure emails
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+- Centralize error classification (rate limit, auth, build, deploy) for consistent user messaging. [Source: docs/epics.md:2576]
+- Log failures with full context and retryable flag to enable Story 7.5 retry gating. [Source: docs/architecture.md:353]
+- Preserve failure logs durably (Convex) and ensure Sentry instrumentation captures stack traces. [Source: docs/architecture.md:1082]
+- UI must surface retry without exposing raw API secrets; redact sensitive payloads in logs.
+  </constraints>
+  <interfaces>
+- Publish workflow emits failure events to deploymentFailures table and generationProgress
+- blogs.updateStatus sets failed status and error fields; retryCount incremented on attempts
+- UI reads failure log and blogs status to render retry CTA; notifications dispatched via server action
+  </interfaces>
+  <tests>
+    <standards>Action/workflow tests for failure capture; UI tests for failure state rendering and retry CTA; ensure notifications fire when configured.</standards>
+    <locations>convex/workflows/__tests__/autoPublish-failures.test.ts; src/components/publish/__tests__/deployment-status-failure.test.tsx.</locations>
+    <ideas>
+- AC1: simulate GitHub rate limit → failure log contains phase=Commit, retryable=true, message stored.
+- AC2: expect blogs status failed, deploymentError populated, retryCount incremented.
+- AC3: failure UI shows red bar, human-readable message, suggested actions, Retry + View Details buttons.
+- AC4: mock notification sender; verify toast/dashboard alert and email flag triggers; Sentry capture invoked.
+- AC5: dashboard card and calendar indicator show Failed badge with retry button.
+    </ideas>
+  </tests>
+</story-context>

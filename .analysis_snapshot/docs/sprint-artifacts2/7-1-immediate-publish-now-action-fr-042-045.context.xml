@@ -1,0 +1,82 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>7</epicId>
+    <storyId>1</storyId>
+    <title>Immediate "Publish Now" Action</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-17</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/7-1-immediate-publish-now-action-fr-042-045.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user ready to publish a blog</asA>
+    <iWant>to publish immediately to my GitHub repository</iWant>
+    <soThat>my blog goes live on my site right away</soThat>
+    <tasks>
+- Implement publishNow workflow reusing Story 3.8 repo validation for GitHub connection, branch, permissions (AC1)
+- Generate MDX with validated frontmatter (title, description, date, tags, image, seoScore) and sanitize content (AC2)
+- Derive kebab-case slug; resolve filename conflicts with suffixes before commit (AC3)
+- Call convex/actions/github/commitBlog.ts using Octokit PUT /contents with commit message `Add blog: <title>` and branch (AC4)
+- Persist commit SHA, update blogs status to published, capture path, and emit generationProgress updates for status UI (AC5)
+- Add unit tests for slug/frontmatter/payload and integration path for permission failures (AC1-5)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. Pre-publish validation confirms GitHub connection is active, repository and branch exist, and write permissions are available before committing. [Source: docs/epics.md#story-7-1-immediate-publish-now-action-fr-042-045]
+2. Blog content is converted to MDX with frontmatter (title, description, date, tags, image, seoScore) and saved without syntax errors. [Source: docs/epics.md:2386]
+3. Filename uses kebab-case slug with .mdx extension; conflicts append incremented suffix; final path /content/blog/{slug}.mdx. [Source: docs/epics.md:2395]
+4. Octokit PUT /repos/{owner}/{repo}/contents/{path} commit with message Add blog: &lt;title&gt; to configured branch; record commit SHA. [Source: docs/epics.md:2402]
+5. After commit, blog status → published, publishedAt timestamped, GitHub commit SHA stored for deployment tracking. [Source: docs/epics.md:2405]
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+- docs/epics.md#story-7-1-immediate-publish-now-action-fr-042-045 (flow, ACs, commit behavior)
+- docs/PRD.md:475-493 (Publishing FR-042–045 requirements)
+- docs/architecture.md:169-176 (commitBlog.ts location; workflow autoPublish)
+- docs/architecture.md:1158-1211 (deployment pipeline Netlify + Convex auto-deploy)
+- docs/architecture.md:112-113 (generationProgress table for status streaming)
+- docs/architecture.md:1133 (MDX sanitization requirement)
+    </docs>
+    <code>
+- convex/actions/github/commitBlog.ts — Octokit commit action for MDX uploads
+- convex/workflows/autoPublish.ts — durable workflow for scheduled commits/publish
+- convex/mutations/blogs.ts — status updates and timestamps
+- convex/queries/progress.ts — deployment/generation progress data
+- src/routes/dashboard/published.tsx (or publish modal) — UI trigger for publish-now action
+    </code>
+    <dependencies>
+- @octokit/rest — GitHub REST client for PUT /contents
+- @convex-dev/workflow — durable workflow execution for publish/autopublish
+- @convex-dev/auth — Better Auth with GitHub OAuth tokens
+- date-fns / @date-fns/tz — timestamp handling for publishedAt
+- sentry/react — error logging on publish failures
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+- Enforce GitHub connection/branch/permission validation before commit (reuse Story 3.8 validation pathway). [Source: docs/epics.md:2377]
+- Keep commit branch aligned with Netlify build branch to avoid deploy drift. [Source: docs/architecture.md:1205]
+- Sanitize MDX payloads to prevent injection; follow architecture MDX guidance. [Source: docs/architecture.md:1133]
+- Record commit SHA and publishedAt on blogs record; ensure idempotent updates when conflicts occur. [Source: docs/architecture.md:820]
+- Emit generationProgress updates during commit for downstream status UI (Story 7.2). [Source: docs/architecture.md:112]
+  </constraints>
+  <interfaces>
+- publishNow workflow → internal.github.commitBlog (action) → blogs.updateStatus mutation (set published/publishedAt/githubCommitSha)
+- generationProgress updates keyed by blogId for UI subscriptions
+- slug generator shared with content creation; filename conflict resolution should read GitHub file contents before overwrite
+  </interfaces>
+  <tests>
+    <standards>Use existing testing setup (Vitest/React Testing Library) with clear separation of action unit tests and UI integration; cover GitHub API error branches and slug sanitization.</standards>
+    <locations>tests/** for action/unit; src/routes/**/__tests__ for UI publish modal.</locations>
+    <ideas>
+- AC1: simulate missing branch/permissions in commitBlog action; expect validation failure and no commit attempt.
+- AC2: verify MDX serialization yields frontmatter with required fields and rejects malformed content.
+- AC3: slug generator adds suffix on conflict; ensures final path matches /content/blog/{slug}.mdx.
+- AC4: action builds Octokit PUT payload with correct message/branch; captures returned SHA.
+- AC5: blogs record updated to published with publishedAt and githubCommitSha; generationProgress emits commit phase event.
+    </ideas>
+  </tests>
+</story-context>

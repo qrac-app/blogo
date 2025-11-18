@@ -1,0 +1,44 @@
+<story-context id="story-context/6-4" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>4</storyId>
+    <title>Timezone-Aware Scheduling (FR-037)</title>
+    <status>ready-for-dev</status>
+    <generatedAt>'+$date+'</generatedAt>
+    <generator>SM create-story-context (manual)</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-4-timezone-aware-scheduling-fr-037.md</sourceStoryPath>
+  </metadata>
+  <story>
+    <asA>user in a specific timezone</asA>
+    <iWant>blogs scheduled in my local time</iWant>
+    <soThat>publishing happens at the right time for my audience</soThat>
+    <tasks>
+      - Detect browser/profile timezone and surface in UI (AC1)
+      - Convert selections to UTC for storage; display local/UTC in confirmation (AC2,5)
+      - Handle DST automatically with tests (AC3)
+      - Provide timezone override selector persisted in settings (AC4)
+      - Display timezone labels on calendar cards/detail sidebars (AC6)
+    </tasks>
+  </story>
+  <acceptanceCriteria>
+    AC-1: Scheduler detects timezone and shows label (e.g., PST)
+    AC-2: Times stored in UTC; UI converts to local
+    AC-3: DST handled automatically (no early/late publishes)
+    AC-4: User can override timezone; persists across flows
+    AC-5: Confirmation shows local/UTC/countdown; publish triggers at correct UTC
+    AC-6: Calendar cards show timezone on scheduled entries
+  </acceptanceCriteria>
+  <artifacts>
+    <docs>
+      <doc><path>docs/epics.md</path><section>Epic 6 Story 6.4</section></doc>
+      <doc><path>docs/PRD.md</path><section>Calendar Scheduling</section></doc>
+      <doc><path>docs/architecture.md</path><section>Timezone handling and autoPublish</section></doc>
+    </docs>
+    <code>
+      <artifact><path>src/components/calendar/TimezoneSelector.tsx</path><reason>Timezone selection UI</reason></artifact>
+      <artifact><path>src/components/calendar/CalendarGrid.tsx</path><reason>Timezone-aware selection and display</reason></artifact>
+      <artifact><path>src/lib/timezone.ts</path><reason>Conversion helpers using date-fns-tz</reason></artifact>
+      <artifact><path>convex/workflows/autoPublish.ts</path><reason>Publishes at stored UTC timestamps</reason></artifact>
+    </code>
+  </artifacts>
+</story-context>
