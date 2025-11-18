@@ -1,0 +1,132 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>3</storyId>
+    <title>Framework Auto-Detection</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-3-framework-auto-detection.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>blogo to automatically detect my repository's framework (Next.js, Astro, Nuxt, or TanStack Start)</iWant>
+    <soThat>blogs publish to the correct content directory without manual configuration</soThat>
+    <tasks>
+      - Task 1: Update Schema to Support TanStack Start (AC-5)
+      - Task 2: Create Framework Detection Action (AC-1 to AC-5)
+      - Task 3: Create Manual Override Mutation (AC-9)
+      - Task 4: Create Framework Display Component (AC-6, AC-8, AC-9)
+      - Task 5: Integrate Detector into Repository Selection (AC-7)
+      - Task 6: Test Framework Detection (AC-2 to AC-5)
+      - Task 7: Test Error Scenarios (AC-10, AC-11)
+      - Task 8: Test Manual Override (AC-9)
+      - Task 9: Performance Testing (AC-12)
+      - Task 10: Add Framework-Specific Icons/Badges (AC-6)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC-1: Fetch `package.json` from selected repository via GitHub API
+    AC-2: Parse dependencies to detect Next.js (check for `next` dependency)
+    AC-3: Parse dependencies to detect Astro (check for `astro` dependency)
+    AC-4: Parse dependencies to detect Nuxt (check for `nuxt` dependency)
+    AC-5: Parse dependencies to detect TanStack Start (check for `@tanstack/start` dependency)
+    AC-6: Display detected framework with confidence indicator
+    AC-7: Save detected framework to `githubConnections.framework`
+    AC-8: Handle "unknown framework" scenario (no matching dependencies)
+    AC-9: Manual override option if detection fails or is incorrect
+    AC-10: Error handling for missing `package.json`
+    AC-11: Error handling for invalid JSON in `package.json`
+    AC-12: Detection completes in <5 seconds
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Pattern 3: Multi-Framework Content-Collections Validation</section>
+        <snippet>Framework detection based on package.json dependencies. Priority: TanStack Start (most specific) → Next.js → Astro → Nuxt. Detection logic reused in Story 3.4 for content-collections validation.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Decision Summary</section>
+        <snippet>Supported frameworks: Next.js, Astro, Nuxt, TanStack Start. Each has different content-collections patterns verified in Story 3.4.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>tanstack-start/convex/schema.ts</path>
+        <kind>schema</kind>
+        <symbol>githubConnections.framework</symbol>
+        <lines>14-18</lines>
+        <reason>CRITICAL BUG: Framework union currently MISSING "tanstack-start". Must add v.literal("tanstack-start") to union. Story 3.3 fixes this schema bug.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>@octokit/rest</package>
+        <version>^22.0.0</version>
+        <reason>Already installed in Story 3.2. Used for octokit.repos.getContent({ path: "package.json" }).</reason>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - CRITICAL: Schema bug exists - framework union missing "tanstack-start" literal
+    - MUST UPDATE SCHEMA: Add v.literal("tanstack-start") to githubConnections.framework union
+    - Run `npx convex dev` after schema update to sync types
+    - Detection priority: TanStack Start first (most specific), then Next.js, Astro, Nuxt
+    - Check both dependencies AND devDependencies: { ...packageJson.dependencies, ...packageJson.devDependencies }
+    - Base64 decoding required: Buffer.from(data.content, "base64").toString("utf-8")
+    - Manual override persists to database (not just UI state)
+    - Framework detection called by Story 3.2 "Save Selection" button
+    - Performance target: <5 seconds (GitHub API ~1-2s + parsing ~10ms)
+    - Error scenarios: 404 (no package.json), parse error (invalid JSON), unknown framework
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>octokit.repos.getContent</name>
+      <kind>GitHub REST API</kind>
+      <signature>getContent({ owner, repo, path: "package.json" })</signature>
+      <reason>Fetch package.json from repository root. Returns base64-encoded content.</reason>
+    </interface>
+    <interface>
+      <name>detectFramework action</name>
+      <kind>Convex action</kind>
+      <signature>detectFramework({ repoOwner, repoName }) => { framework: "nextjs"|"astro"|"nuxt"|"tanstack-start"|null, error: string|null }</signature>
+      <reason>Core detection logic. Returns framework or null with error message.</reason>
+    </interface>
+    <interface>
+      <name>setFrameworkManually mutation</name>
+      <kind>Convex mutation</kind>
+      <signature>setFrameworkManually({ framework: "nextjs"|"astro"|"nuxt"|"tanstack-start" })</signature>
+      <reason>Manual override when auto-detection fails. Updates connection.framework field.</reason>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing with real repositories of each framework type. Test detection accuracy, error handling, manual override.
+    </standards>
+    <locations>
+      - Test repos: Create test repos for Next.js, Astro, Nuxt, TanStack Start
+      - Convex dashboard: Verify framework field updated correctly
+    </locations>
+    <ideas>
+      - AC-2: Next.js repo (package.json has "next": "^14.0.0") → detects "nextjs"
+      - AC-3: Astro repo (package.json has "astro": "^4.0.0") → detects "astro"
+      - AC-4: Nuxt repo (package.json has "nuxt": "^3.0.0") → detects "nuxt"
+      - AC-5: TanStack Start repo (package.json has "@tanstack/start": "^1.0.0") → detects "tanstack-start"
+      - AC-8: Unknown framework (only "react": "^18.0.0") → Manual selector shown
+      - AC-9: Detection fails → Select "Next.js" manually → Saved successfully
+      - AC-10: Repository without package.json → Error: "package.json not found"
+      - AC-11: Invalid JSON in package.json → Error: "Invalid package.json format"
+      - AC-12: Measure time: Detection should complete in <5 seconds
+    </ideas>
+  </tests>
+</story-context>

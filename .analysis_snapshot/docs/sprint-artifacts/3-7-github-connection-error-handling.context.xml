@@ -1,0 +1,144 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>7</storyId>
+    <title>GitHub Connection Error Handling</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-7-github-connection-error-handling.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>clear, actionable error messages when GitHub API calls fail</iWant>
+    <soThat>I understand what went wrong and how to fix it</soThat>
+    <tasks>
+      - Task 1: Create Error Type Mapping (AC-11)
+      - Task 2: Update GitHub Actions with Error Handling (AC-1 to AC-6)
+      - Task 3: Create Error Display Component (AC-8, AC-11, AC-12)
+      - Task 4: Integrate Error Handling in Repository Selection (AC-2, AC-5, AC-8)
+      - Task 5: Auto-Clear Invalid Token (AC-7)
+      - Task 6: Add Error Boundary for Uncaught Errors (AC-9)
+      - Task 7: Test Error Scenarios (AC-1 to AC-6)
+      - Task 8: Test Auto-Clear on Invalid Token (AC-7)
+      - Task 9: Add Error Logging (AC-10)
+      - Task 10: Test Error Boundary (AC-9)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC-1: Detect expired GitHub token (401 Unauthorized)
+    AC-2: Detect invalid or revoked token (401/403)
+    AC-3: Detect rate limit exceeded (403 with rate limit headers)
+    AC-4: Detect repository not found (404)
+    AC-5: Detect network failures (fetch errors, timeouts)
+    AC-6: Detect permission errors (403 Forbidden)
+    AC-7: Auto-clear connection if token permanently invalid
+    AC-8: Retry mechanism for transient errors (network, rate limit)
+    AC-9: Error boundary catches uncaught GitHub API errors
+    AC-10: Errors logged to Convex for debugging
+    AC-11: User-friendly error messages (no technical jargon)
+    AC-12: Rate limit countdown timer updates in real-time
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Error Handling Strategy</section>
+        <snippet>Structured error format: { code, message, details, retryable }. User-friendly messages replace technical codes. Error boundaries catch render errors, try/catch for async operations.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>tanstack-start/convex/schema.ts</path>
+        <kind>schema</kind>
+        <symbol>githubConnections</symbol>
+        <lines>8-19</lines>
+        <reason>Auto-clear functionality deletes connection record when token permanently invalid (401 errors).</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>shadcn/ui</package>
+        <components>alert</components>
+        <reason>Alert component for error displays with color coding (red for errors, orange for warnings)</reason>
+      </node>
+      <node>
+        <package>lucide-react</package>
+        <version>latest</version>
+        <reason>Icons: AlertCircle, RefreshCw, Link2 for error states and actions</reason>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - Error abstraction: Replace "Error 401" with "GitHub connection expired"
+    - Error categories:
+      * Recoverable (transient): Rate limit, network failure, 5xx errors → Retry button
+      * Recoverable (re-auth): 401 expired token, 403 permissions → Reconnect button
+      * Non-recoverable: 404 not found, 422 validation → Informational only
+    - Rate limit detection: Check headers["x-ratelimit-remaining"] === "0"
+    - Rate limit countdown: Use headers["x-ratelimit-reset"] (Unix timestamp)
+    - Auto-clear conditions: 401 Unauthorized → Delete connection immediately
+    - Error logging: Console.error with { userId, timestamp, endpoint, status, message }
+    - Convex error format: throw new ConvexError({ title, message, action, recoverable })
+    - Client error access: catch (error) { error.data.title } (Convex auto-serializes)
+    - Error boundary: Catches render errors only (not async operations)
+    - All GitHub actions updated: listRepositories, detectFramework, validateContentCollections, listBranches, checkFileExists
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>handleGitHubError function</name>
+      <kind>Utility function</kind>
+      <signature>handleGitHubError(error: any) => { title: string, message: string, action: "retry"|"reconnect"|"contact-support"|"none", recoverable: boolean, retryAfter?: number }</signature>
+      <reason>Central error mapping. Converts GitHub API errors to user-friendly format.</reason>
+    </interface>
+    <interface>
+      <name>throwUserFriendlyError function</name>
+      <kind>Utility function</kind>
+      <signature>throwUserFriendlyError(error: any) => never</signature>
+      <reason>Wraps handleGitHubError and throws ConvexError. Used in all GitHub actions.</reason>
+    </interface>
+    <interface>
+      <name>clearInvalidConnection action</name>
+      <kind>Convex action</kind>
+      <signature>clearInvalidConnection() => void</signature>
+      <reason>Delete connection when token permanently invalid. Called from error handler on 401.</reason>
+    </interface>
+    <interface>
+      <name>ErrorBoundary component</name>
+      <kind>React Error Boundary</kind>
+      <signature>class ErrorBoundary extends Component</signature>
+      <reason>Catches uncaught render errors. Shows fallback UI instead of blank page.</reason>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing with real GitHub errors. Revoke OAuth, disconnect internet, make 5000+ requests for rate limit. Verify error messages, retry/reconnect buttons, auto-clear behavior.
+    </standards>
+    <locations>
+      - Browser: Simulate errors (revoke OAuth, disconnect internet)
+      - GitHub: Revoke OAuth at https://github.com/settings/applications
+      - Convex logs: Verify error logging with userId, timestamp
+    </locations>
+    <ideas>
+      - AC-1: Revoke OAuth → Trigger API call → Error: "GitHub connection expired"
+      - AC-2: Revoked token → "Reconnect GitHub" button shown
+      - AC-3: Rate limit → Error: "Rate limit exceeded. Try again in 5:00"
+      - AC-3: Countdown decrements: 5:00 → 4:59 → 4:58 (live timer)
+      - AC-4: Delete repo → Trigger API call → Error: "Repository not found"
+      - AC-5: Disconnect internet → API call → Error: "Connection failed" + retry
+      - AC-6: Insufficient permissions → Error: "Permission denied. Re-authorize."
+      - AC-7: 401 error → Connection auto-deleted → Widget shows empty state
+      - AC-8: Network error → Retry button → Reconnect internet → Retry → Success
+      - AC-9: Simulate JS error → Error boundary catches → Fallback UI shown
+      - AC-10: Trigger errors → Check Convex logs for error details
+      - AC-12: Rate limit countdown updates every second
+    </ideas>
+  </tests>
+</story-context>

@@ -1,0 +1,147 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>8</storyId>
+    <title>Pre-Publish Repository Validation</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-8-pre-publish-repository-validation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>blogo to validate my GitHub connection before publishing</iWant>
+    <soThat>I don't create blogs that fail to publish due to configuration issues</soThat>
+    <tasks>
+      - Task 1: Create Pre-Publish Validation Action (AC-1 to AC-7)
+      - Task 2: Create Validation UI Component (AC-8, AC-9, AC-10)
+      - Task 3: Integrate Validation into Publish Flow (AC-1)
+      - Task 4: Test Validation Checks (AC-2 to AC-7)
+      - Task 5: Add Validation Caching (Optional) (AC-11)
+      - Task 6: Performance Testing (AC-12)
+      - Task 7: Add Validation to Publish Button (Epic 7 Integration Point)
+      - Task 8: Test Complete Validation Flow
+      - Task 9: Handle Edge Cases
+      - Task 10: Documentation
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC-1: Validation runs automatically before blog publish (Epic 7)
+    AC-2: Check GitHub connection exists and is valid
+    AC-3: Verify access token not expired (test API call)
+    AC-4: Verify repository still accessible (not deleted/private)
+    AC-5: Verify user has write permissions to repository
+    AC-6: Verify selected branch exists
+    AC-7: Re-validate content-collections configuration (Story 3.4 logic)
+    AC-8: Block publish if critical checks fail (connection, permissions)
+    AC-9: Allow publish with advisory warnings (content-collections missing)
+    AC-10: Return validation result with specific failure reasons
+    AC-11: Cache validation results for 5 minutes to avoid redundant API calls
+    AC-12: Validation completes in <10 seconds
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>blogo - Architecture Document</title>
+        <section>Epic 7: Publishing Blogs - Validation Flow</section>
+        <snippet>Pre-publish validation is gatekeeper for publishing. Checks connection, token, repository, permissions, branch. Blocks on critical errors, warns on advisory issues. Epic 7 calls this validation before GitHub commit.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>tanstack-start/convex/schema.ts</path>
+        <kind>schema</kind>
+        <symbol>githubConnections</symbol>
+        <lines>8-19</lines>
+        <reason>Validation checks all fields: accessToken (valid?), repoOwner/repoName (exists?), branch (exists?), framework (for content-collections check).</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>@octokit/rest</package>
+        <version>^22.0.0</version>
+        <reason>Already installed. Used for validation API calls: users.getAuthenticated, repos.get, repos.getBranch.</reason>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - GATEKEEPER ROLE: Story 3.8 is final safeguard before Epic 7 publish
+    - Fail-fast validation order (cheapest first):
+      1. Connection exists? (DB query ~10ms)
+      2. Token valid? (GitHub API ~500ms)
+      3. Repository accessible? (GitHub API ~500ms)
+      4. Branch exists? (GitHub API ~500ms)
+      5. Content-collections? (GitHub API ~2-3s, advisory only)
+    - Blocking errors: No connection, expired token, repo deleted, no write permissions, branch missing
+    - Advisory warnings: Content-collections not configured (don't block)
+    - Token validation: Simple GET /user call (lightweight test)
+    - Repository validation: GET /repos/{owner}/{repo} → Check permissions.push
+    - Branch validation: GET /repos/{owner}/{repo}/branches/{branch}
+    - Content-collections: Reuse Story 3.4 validateContentCollections action
+    - Performance: Parallel checks with Promise.all() (2-3s instead of 4-5s sequential)
+    - Caching (optional): In-memory cache, TTL 5 minutes, key = userId
+    - Epic 7 integration: validation.valid === false → Throw error, don't publish
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>validateBeforePublish action</name>
+      <kind>Convex action</kind>
+      <signature>validateBeforePublish() => { valid: boolean, errors: string[], warnings: string[] }</signature>
+      <reason>Main validation entry point. Returns structured result with blocking errors and advisory warnings.</reason>
+    </interface>
+    <interface>
+      <name>octokit.users.getAuthenticated</name>
+      <kind>GitHub REST API</kind>
+      <signature>getAuthenticated()</signature>
+      <reason>Lightweight token validation. Returns 200 (valid) or 401 (expired).</reason>
+    </interface>
+    <interface>
+      <name>octokit.repos.get</name>
+      <kind>GitHub REST API</kind>
+      <signature>get({ owner, repo })</signature>
+      <reason>Check repository exists and permissions. Returns repo object with permissions.push boolean.</reason>
+    </interface>
+    <interface>
+      <name>octokit.repos.getBranch</name>
+      <kind>GitHub REST API</kind>
+      <signature>getBranch({ owner, repo, branch })</signature>
+      <reason>Verify branch exists. Returns 200 (exists) or 404 (missing).</reason>
+    </interface>
+    <interface>
+      <name>validateContentCollections action (Story 3.4)</name>
+      <kind>Convex action</kind>
+      <signature>validateContentCollections({ repoOwner, repoName, framework }) => { valid, message, details, setupGuideUrl }</signature>
+      <reason>Reused for content-collections check. Result added to warnings (not errors).</reason>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing with real repositories and various failure scenarios. Test all validation checks, blocking vs advisory behavior, performance.
+    </standards>
+    <locations>
+      - Browser: Trigger validation UI component
+      - Convex: Test validation action directly
+    </locations>
+    <ideas>
+      - AC-2: No connection → Error: "No GitHub repository connected"
+      - AC-3: Expired token → Error: "GitHub token expired. Reconnect."
+      - AC-4: Deleted repo → Error: "Repository not found"
+      - AC-5: Read-only repo → Error: "Missing write permissions"
+      - AC-6: Deleted branch → Error: "Branch 'main' not found"
+      - AC-7: No content-collections → Warning: "Content-collections not configured" (non-blocking)
+      - AC-8: Critical error → Publish button disabled
+      - AC-9: Warning only → Publish button enabled
+      - AC-10: Validation returns { valid: false, errors: ["Token expired"], warnings: [] }
+      - AC-11: Run validation twice in 5 min → Only 1 GitHub API call (cached)
+      - AC-12: Measure validation time → Complete in <10 seconds
+      - Epic 7: Publish action calls validateBeforePublish → Invalid → Throw error
+    </ideas>
+  </tests>
+</story-context>

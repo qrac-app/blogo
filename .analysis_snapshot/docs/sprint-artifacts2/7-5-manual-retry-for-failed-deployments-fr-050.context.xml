@@ -1,0 +1,80 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>7</epicId>
+    <storyId>5</storyId>
+    <title>Manual Retry for Failed Deployments</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-17</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/7-5-manual-retry-for-failed-deployments-fr-050.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user with a failed deployment</asA>
+    <iWant>to retry publishing manually</iWant>
+    <soThat>I can resolve transient issues without recreating the blog</soThat>
+    <tasks>
+- Implement api.blogs.retryPublish({ blogId }) to reuse publish workflow with prior content/settings and increment retryCount (AC1,4)
+- Guardrails: block retry when GitHub connection lost or rate-limited; show reconnect prompt or cooldown (AC2)
+- Wire retry controls in failed list, blog detail, calendar entry, email link; centralize handler (AC5)
+- Provide retry options: simple retry; edit & retry (open editor, mark draft, re-run publish); force retry (skip validation) with warning (AC3)
+- On success, set status published, update publishedAt, clear deploymentError, increment retryCount, update progress UI (AC4)
+- Tests for retry mutation happy path, guardrails, force option warning, entrypoint hooks, status updates (AC1-5)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. Failed blog can be retried, re-running commit → build → deploy with same content/settings; progress UI mirrors Story 7.2. [Source: docs/epics.md:2618]
+2. Block retry if GitHub connection lost or rate-limited; show reconnect or cooldown; track retries. [Source: docs/epics.md:2632]
+3. Retry options: Simple, Edit &amp; retry, Force retry (skip validation). [Source: docs/epics.md:2637]
+4. Successful retry sets status published, clears deploymentError, sets publishedAt, shows “Published after N attempts.” [Source: docs/epics.md:2646]
+5. Retry entry points: failed list card, blog detail, calendar entry, email notification link. [Source: docs/epics.md:2653]
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+- docs/epics.md#story-7-5-manual-retry-for-failed-deployments-fr-050 (retry flows and options)
+- docs/PRD.md:493 (FR-050 retry)
+- docs/architecture.md:353,941 (workflow retry behavior metadata)
+- docs/architecture.md:169 (commitBlog action reuse)
+- docs/architecture.md:1082 (logging/progress/failure records)
+    </docs>
+    <code>
+- convex/actions/github/commitBlog.ts — shared publish logic for retries
+- convex/workflows/autoPublish.ts — restart workflow with same payload
+- convex/mutations/blogs.ts — status transitions, retryCount, publishedAt updates
+- convex/tables deploymentFailures/generationProgress — source of retryable flag, prior SHA
+- src/routes/dashboard/published.tsx & calendar components — retry entrypoints
+- src/hooks/useRetryPublish.ts — centralized retry handler (planned)
+    </code>
+    <dependencies>
+- @convex-dev/workflow — workflow restart with retries
+- @octokit/rest — confirm existing file SHA to avoid duplicate commits
+- @convex-dev/react-query — propagate retry status updates
+- sentry/react — log retry failures
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+- Check retryable flag from failure log; gate force retry to advanced path only. [Source: docs/architecture.md:353]
+- Ensure idempotent commits: fetch existing SHA before rewriting to avoid duplicates. [Source: docs/architecture.md:169]
+- Guard against rate limits; show cooldown timers when applicable. [Source: docs/epics.md:2632]
+- Clear deploymentError on success but retain failure history for observability. [Source: docs/architecture.md:1082]
+  </constraints>
+  <interfaces>
+- retryPublish mutation/action → publish workflow → commitBlog action → blogs.updateStatus + retryCount
+- UI entrypoints (failed list/detail/calendar/email) call shared retry handler; progress UI reused from Story 7.2
+- Failure log provides retryable classification and last error for messaging
+  </interfaces>
+  <tests>
+    <standards>Exercise retry path with backend mocks; ensure guardrails enforced; UI integration covers entrypoints and success update.</standards>
+    <locations>convex/actions/__tests__/retryPublish.test.ts; src/routes/dashboard/__tests__/retry-entrypoints.test.tsx.</locations>
+    <ideas>
+- AC1: failed blog retry triggers workflow; progress UI shows phases.
+- AC2: simulate lost GitHub connection → retry blocked with reconnect prompt; rate limit → cooldown timer shown.
+- AC3: cover simple vs edit & retry vs force retry flows; force shows warning.
+- AC4: successful retry sets status published, clears deploymentError, increments retryCount, shows “Published after N attempts.”
+- AC5: verify retry buttons in failed list, blog detail, calendar event, and email deep-link route.
+    </ideas>
+  </tests>
+</story-context>
